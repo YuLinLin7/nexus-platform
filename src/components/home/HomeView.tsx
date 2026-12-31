@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, Flame, LayoutGrid, List, Pin, Search, Sparkles } from "lucide-react";
 import { NEWS_CATEGORIES } from "@/config/site";
-import { PREVIEW_ARTICLES } from "@/data/prototype-preview";
 import { NewsShell } from "@/components/layout/NewsShell";
+import type { NewsArticle } from "@/types/nexus";
 
 const PAGE_SIZE = 6;
 const LAYOUT_STORAGE_KEY = "nexus_news_layout";
@@ -14,7 +14,7 @@ function formatClock(iso: string) {
   return iso.slice(11, 16);
 }
 
-export function HomeView() {
+export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortMode, setSortMode] = useState<"composite" | "latest" | "hot">("composite");
@@ -45,7 +45,7 @@ export function HomeView() {
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = PREVIEW_ARTICLES.filter((item) => {
+    const list = articles.filter((item) => {
       const matchCat = selectedCategory === "all" || item.categorySlug === selectedCategory;
       const matchQuery =
         !q ||
@@ -61,7 +61,7 @@ export function HomeView() {
       if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
       return b.compositeScore - a.compositeScore;
     });
-  }, [searchQuery, selectedCategory, sortMode]);
+  }, [articles, searchQuery, selectedCategory, sortMode]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);

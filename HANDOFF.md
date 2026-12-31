@@ -1,9 +1,11 @@
 # NEXUS 项目交接说明书（HANDOFF）
 
-> **交接时间**：2026-12-31 22:57（GMT+8）
-> **当前状态**：**阶段 3（真实 Supabase Auth 接入）已完成并通过构建验证，按要求暂停；不启动阶段 4 及后续开发。**
-> **项目根目录**：`D:\DATA\Demo\workspace\NEXUS`（后续编辑均在此目录）
-> **本地预览**：`http://127.0.0.1:3000`（当前已启动）
+> **交接时间**：2026-12-31 22:57（GMT+8）；**复核更新**：2027-01-01 00:03（GMT+8）
+> **当前状态**：**暂停状态，不开始部署。阶段 3（真实 Auth）、阶段 7（后台 13 模块真实 CRUD）、阶段 4（RSS 自动采集）均已完成并验收；8 个公开 RSS 源已真实入库 104 条新闻，去重验证通过，`ingestion_control.globalPaused=false`。网页已具备上线条件，但定时采集 cron 与线上发布尚未执行。**
+> **项目根目录**：`D:\DATA\Demo\workspace\NEXUS`（后续编辑均在此目录；注意 WorkBuddy 会话默认 cwd 可能是空目录，操作前先切到该路径）
+> **本地预览**：`http://localhost:3000` / `http://127.0.0.1:3000`（阶段 4 新构建服务运行中，HTTP 200；`/account` `/messages` `/admin` 未登录 307 跳转 `/auth/login`）
+> **Git 状态**：`master` 分支；上一提交 `394a9db Complete Phase 3 Supabase Auth and add HANDOFF.md`；本轮阶段 7 + 阶段 4 全部改动已按要求提交（提交信息见 `git log -1`），`.env.local` 已被 `.gitignore` 忽略。
+> **`.env.local` Supabase 键状态（00:02 复核，仅查空值）**：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、`SUPABASE_DB_URL` **4 个全部已填且非空**；文件受 `.gitignore` 保护，未提交 Git、未外显密钥值。
 
 ---
 
@@ -68,6 +70,28 @@
 - `src/components/chat/ChatProvider.tsx`、`src/components/chat/ChatView.tsx`
 - `src/app/messages/page.tsx`、`src/app/layout.tsx`（挂载 `ChatProvider`）
 
+### 阶段 7：后台 13 模块真实 CRUD + 前台真实数据
+| 文件 | 说明 |
+| --- | --- |
+| `src/lib/admin/types.ts` | 管理员数据快照与 13 张表行类型、`getSettingValue()` |
+| `src/lib/admin/query.ts` | `getAdminSnapshot()`：管理员会话下并行读取 13 模块真实数据、统计与 `getServerServiceStatus()` |
+| `src/app/actions/admin.ts` | `runAdminAction()`：统一 Server Action 入口，管理员二次校验 + 各模块 CRUD + `audit_logs` 审计 + `revalidatePath` |
+| `src/app/admin/page.tsx` | `force-dynamic` 服务端读取快照并传给后台视图 |
+| `src/components/admin/AdminDashboardView.tsx` | 重写为真实数据驱动，覆盖 13 模块列表/表单/二次确认/反馈，移除全部 `PREVIEW_*` 引用 |
+| `src/lib/public-data.ts` | 前台只读映射：已发布新闻、单篇新闻、已审核资源文件 |
+| `src/app/page.tsx`、`src/app/news/[id]/page.tsx`、`src/app/resources/page.tsx` | 切换为真实 Supabase 数据，`force-dynamic` |
+| `src/components/home/HomeView.tsx`、`src/components/layout/SiteFooter.tsx` | 接收真实新闻数组、真实外部服务配置状态，空态提示 |
+
+### 阶段 4：RSS 自动采集
+| 文件 | 说明 |
+| --- | --- |
+| `workers/news-collector/src/collector.ts` | RSS/Atom 解析、URL 规范化、SHA-256 去重、分类推断、权重打分、重试、`ingestion_jobs` 日志 |
+| `workers/news-collector/src/index.ts` | Cloudflare Worker `scheduled` + `fetch` 手动触发入口 |
+| `workers/news-collector/wrangler.toml` | Cron `*/15 * * * *` 与 `MAX_ARTICLES_PER_SOURCE=15` |
+| `workers/news-collector/README.md` | 本地运行与 Worker 部署命令 |
+| `scripts/seed-sources.mjs`、`scripts/collect-news.mjs` | 幂等登记 8 个 RSS 源；本地 CLI 采集（支持 `HTTPS_PROXY`） |
+| `package.json` / `package-lock.json` | 新增 `fast-xml-parser`、`undici`（dev）与 `collect` / `collect:dry` / `collector:deploy` 脚本 |
+
 ---
 
 ## 三、关键决定
@@ -79,46 +103,96 @@
 5. **不伪造业务数据**：未配置的服务明确标记「未配置」，不使用假登录、假新闻、假上传、假统计。
 6. **迁移文件命名**：采用 14 位时间戳前缀，兼容 `supabase db push`；初始迁移已在线上执行，勿重复跑。
 7. **免费优先**：GitHub + Supabase Free + Cloudflare R2/Workers + Vercel Hobby；注意 Supabase 免费项目闲置约 7 天会暂停，R2 激活需绑支付方式（额度内不扣费）。
+8. **阶段 7 架构**：13 模块写操作统一收敛到 `runAdminAction()`，服务端 `getProfile()` + `isAdminProfile()` 二次校验，业务查询与写入全走 Cookie 客户端受 RLS 约束；`audit_logs` 每次写操作留痕；文件审核通知上传者时才用 `getSupabaseAdminClient()`（因 `notifications` 无管理员插入策略）。
+9. **不伪造业务数据**：前台改为读取真实 `news_articles` / `resource_files`，空库时显示空态而非原型示例；`ingestion_control.summaryMode` 在服务端强制锁定 `rss_only`；超级管理员角色仅 `super_admin` 可授予。
 
 ---
 
 ## 四、待办（阻塞项）
 
-### ⚠️ `.env.local` 中 4 个 Supabase 键仍为空
-文件 `D:\DATA\Demo\workspace\NEXUS\.env.local` 已创建（复制自 `.env.example`，已被 `.gitignore` 忽略），但以下 4 行**当前全部为空**：
+### ✅ `.env.local` 4 个 Supabase 键已填好并保存（23:08 首次复核，2027-01-01 00:02 再次复核通过）
+文件 `D:\DATA\Demo\workspace\NEXUS\.env.local`（`git check-ignore -v .env.local` 命中 `.gitignore:11`）中以下 4 行均非空（仅核对是否为空，未外显密钥值）：
 ```dotenv
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-SUPABASE_DB_URL=
+NEXT_PUBLIC_SUPABASE_URL=          # 已填
+NEXT_PUBLIC_SUPABASE_ANON_KEY=     # 已填
+SUPABASE_SERVICE_ROLE_KEY=         # 已填
+SUPABASE_DB_URL=                   # 已填（直连串）
 ```
-- **影响**：`isSupabaseConfigured()` 返回 `false`，站点停留在「未配置 / UI 预览」模式，真实注册与登录不可用；不填写密钥就不会创建账号或上传头像。
-- **处理**：由用户本人从 Supabase Dashboard → Settings → API 复制 Project URL、Publishable key（`sb_publishable_...`）、Secret key（`sb_secret_...`）填入前 3 行；`SUPABASE_DB_URL` 仅 CLI 直连迁移需要（初始迁移已完成，可留空）。**密钥不要发在聊天或提交到 Git。**
+- 23:11 已执行 `npm run typecheck` + `npm run build`（`Environments: .env.local`，24/24 路由 + Middleware 构建通过），并重启 `npx next start -H 127.0.0.1 -p 3000`；`/`、`/auth/login`、`/auth/register` 均 200，`/account`、`/messages`、`/admin` 未登录时 307 跳登录页，证明 `NEXT_PUBLIC_*` 已注入且中间件守卫生效。
+- **密钥纪律**：仍不把密钥发在聊天、不提交到 Git；后续只按「是否为空」核对。
+
+### ✅ `avatars` 桶迁移已完成并验证（23:16）
+- 本机 `npm run db:migrate` 失败原因：`db.vwrrhpyhmwrdqehzkiru.supabase.co` 无 IPv4 A 记录、仅 IPv6 AAAA（`2600:1f16:...`）且本机 IPv6 `ENETUNREACH`；HTTPS REST 可达。
+- 用户已在 Supabase SQL Editor 执行 `supabase/migrations/20261231225000_avatars_storage.sql`（23:14:47 GMT+8 创建）。
+- API 验证结果：
+  - `GET /storage/v1/bucket/avatars` → 200，`public=true`、`file_size_limit=2097152`、`allowed_mime_types=[image/png,image/jpeg,image/webp]`。
+  - 公开读探测 `/storage/v1/object/public/avatars/__probe_nonexistent__.png` → `404 not_found`（说明公开读策略生效，非 403）。
+  - 匿名写探测 `POST /storage/v1/object/avatars/...` → `403 new row violates row-level security policy`（说明 owner 写入策略生效）。未产生任何测试对象。
+- 另以 Service Role 只读核对 `public` schema 17 张表全部 `200`；`/auth/v1/token?grant_type=password` 用不存在邮箱探测返回 `400 invalid_credentials`（Auth 连通正常）。注册页已显示「创建账户并发送验证邮件」，即 `isSupabaseConfigured() = true`。
+
+### ✅ Supabase Auth URL Configuration（本地联调已完成；上线时还需加生产域名）
+- 经 `/auth/v1/settings` 只读核对：`mailer_autoconfirm = false`（邮箱确认已开启）、`disable_signup = false`（注册未禁用）；Site URL / Redirect URLs 不在公开接口返回。
+- 23:19 用户反馈当前 Dashboard 中 **Site URL = `http://localhost:3000`，Redirect URLs 为空**。本机 `http://localhost:3000` 与 `http://127.0.0.1:3000` 均可达（HTTP 200），但注册/找回密码会显式传 `emailRedirectTo` / `redirectTo`（`src/app/actions/auth.ts:94,154`），因此必须在 Redirect URLs 中显式加入对应回调地址，否则邮件链接会被 Supabase 拒绝。
+- 建议保留 Site URL `http://localhost:3000`，在 Redirect URLs 添加四条：
+  - `http://localhost:3000/auth/callback`
+  - `http://localhost:3000/auth/reset-password`
+  - `http://127.0.0.1:3000/auth/callback`
+  - `http://127.0.0.1:3000/auth/reset-password`
+- 23:21 用户反馈 4 条已添加，但新版 Dashboard 的 Redirect URLs 区域没有独立 Save 按钮（Site URL 才有）：Add URL 后即时生效；刷新 URL Configuration 页面确认条目仍在即表示已保存。随后用 `http://localhost:3000` 做浏览器联调（与 Site URL 一致）；若邮箱验证时报 `Redirect URL not allowed`，可补一条通配 `http://localhost:3000/**`。
+
+### ✅ 真实注册 / 邮箱验证 / 登录联调已通过（23:28）
+用户反馈登录成功；助手以 Service Role 只读核对：
+- `auth.users` 共 1 人，`email_confirmed_at` 非空（邮箱验证成功），`user_metadata` 含 `username=yll`、`user_uid=13804817208`、头像 URL。
+- `public.profiles` 自动由 `handle_new_auth_user` 触发器生成 1 行：`role=user`、`status=active`、`avatar_url` 可公开访问（HTTP 200 `image/png`）。`updated_at` 晚于 `created_at`，说明资料编辑链路也已走通。
+- 匿名（anon key）读取 `public.profiles` 返回 0 行，RLS 阻断未授权读取生效。
+
+- **已知小瑕疵（不阻塞）**：注册头像由服务端上传至 `avatars/pending/<uuid>.png`（`src/app/actions/auth.ts:88`），而资料编辑上传至 `avatars/<user.id>/<uuid>.png`；`pending/` 下的旧头像不受 owner RLS 管辖，后续可优化为验证后迁移或服务端清理。
+
+### ✅ 站长提权与后台访问已验证（23:30）
+- 用户反馈「可以进入后台」；Service Role 只读核对 `profiles`：`role=super_admin`、`status=active`（`updated_at` 15:29:30 UTC）。
+- 未登录访问 `/admin` 仍 307 → `/auth/login?next=%2Fadmin`，权限守卫生效。
+- 阶段 3 至此全部验收通过。
+
+### ✅ 阶段 7：后台 13 模块真实 CRUD 已验收（23:42）
+- `npm run typecheck` 0 错误，`npm run build` 11/11 动态路由 + Middleware 通过；服务已以新构建重启（`127.0.0.1:3000`）。
+- 前台 `/`、`/resources` 返回 200 且显示真实空态；`/admin` 未登录 307 跳登录页；不存在的 `/news/<id>` 返回 404。
+- 使用真实管理员会话（Service Role 生成 magiclink 换取 JWT，未改用户密码）端到端调用 `runAdminAction()` 验证：
+  - `article.create` → 首页即时出现标题 → `article.update`（置顶）→ `article.delete` 清理；
+  - `category.create/update/delete`、`source.create/update/delete`、`announcement.create/update/delete`、`setting.save`（`site_identity`、`ranking_weights`）、`user.update`（同角色幂等）、`file.review`（含上传者通知）、`report.update` 全部返回 `ok:true`；
+  - 未登录调用后台 Server Action 被 middleware 307 拦截；服务端还有 `isAdminProfile()` 二次校验。
+- 探测数据已全部清理：当前 `news_articles=0`、`news_categories=8`、`profiles=1`、`site_settings=4`；`audit_logs` 保留 17 条真实联调审计记录（审计日志不删改）。
+
+### ✅ 阶段 4：RSS 自动采集已实现并本地跑通（23:57）
+- 新增 `workers/news-collector/src/{collector,index}.ts`、`wrangler.toml`、`scripts/{seed-sources,collect-news}.mjs`，依赖 `fast-xml-parser` 与本地代理用 `undici`；`package.json` 新增 `collect` / `collect:dry` / `collector:deploy`。
+- 8 个合规公开 RSS 源已登记（少数派、爱范儿、IT之家、小众软件、BBC 国际/财经/文娱/科学），`news_sources` 全部启用。
+- 首次真实采集：抓取 110 条 → 入库 **104 条**（6 条源内重复）；二次采集：抓取 110 条 → 新增 0 条、去重 110 条；`ingestion_jobs` 记录每次成功/抓取/入库/去重计数；首页与 `/news/<id>` 实测展示真实新闻与原文链接。
+- `site_settings.ingestion_control` 已设为 `globalPaused=false`、`summaryMode=rss_only`（服务端锁定，不调用 AI）。
+- 架构决定：Worker 直接通过 Supabase REST（Service Role Key 仅存 Worker Secrets）读写，不经 Next.js 内部接口；`COLLECTOR_INTERNAL_SECRET` 仅用于手动触发入口。
 
 ### 其他未完成项
-- `supabase/migrations/20261231225000_avatars_storage.sql`（`avatars` 桶）尚未在线上执行，注册上传头像前必须执行。
-- Supabase Auth URL Configuration 尚未设置 Site URL / Redirect URLs，Confirm email 需确认开启。
-- 站长账号尚未注册与提权。
-- 聊天真实 Supabase Realtime、新闻采集（阶段 4）、R2 文件传输（阶段 5）、后台 13 模块真实 CRUD（阶段 7）均未开始。
+- 聊天真实 Supabase Realtime（阶段 6）、R2 文件传输（阶段 5）、安全审计与生产部署（阶段 8）未开始。
+- **定时采集**：Cloudflare Workers Cron 尚未部署；目前本地 `npm run collect` 可手动抓取，不会自动定时执行。
+- 阶段 5 接入 R2 前，后台「文件管理」仅能管理元数据/审核/删除记录，不能实际上传或下载文件内容。
 
 ---
 
 ## 五、下一步要做什么（按顺序，不自动开始）
 
-1. 用户填好 `.env.local` 前 3 个键并保存。
-2. 在 Supabase SQL Editor 执行 `supabase/migrations/20261231225000_avatars_storage.sql`。
-3. Supabase → Authentication → URL Configuration：Site URL 设 `http://127.0.0.1:3000`，Redirect URLs 加入 `http://127.0.0.1:3000/auth/callback`；开启 Confirm email。
-4. **重新构建并重启**（`NEXT_PUBLIC_*` 在 build 时注入客户端）：
-   ```powershell
-   npm run build
-   npx next start -H 127.0.0.1 -p 3000
-   ```
-5. 真实联调：注册 → 邮箱验证 → 登录 → 个人资料编辑；在 SQL Editor 执行一次提权：
-   ```sql
-   update public.profiles set role = 'super_admin' where email = '你的站长邮箱';
-   ```
-   再确认 `/admin` 可访问、普通用户访问 `/admin` 被重定向到 `/`。
-6. 联调通过后，再按用户确认进入下一阶段（建议：聊天切到真实 Supabase Realtime，或阶段 4 RSS 采集）。
+1. ✅ 用户已填好并保存 `.env.local` 4 个键，助手已复核非空、重新构建并重启服务（见第四节）。
+2. ✅ 用户已在 SQL Editor 执行 `avatars` 桶迁移，助手已通过 Storage API 验证桶配置与 RLS 策略生效（见第四节）。
+3. ✅ Supabase → Authentication → URL Configuration：Site URL `http://localhost:3000`，Redirect URLs 已添加四条 localhost/127.0.0.1 的 callback 与 reset-password 地址（无需单独 Save，刷新页面可确认留存）；Confirm email 开启（`mailer_autoconfirm=false`）。
+4. ✅ 浏览器真实联调已通过（注册 → 邮箱验证 → 登录 → 资料编辑），服务端核对见第四节。
+5. ✅ 站长提权与 `/admin` 访问已由用户完成并验证（见第四节）。
+6. ✅ 阶段 7 已完成并验收（见第四节）。
+7. **【部署还差什么 —— 当前明确暂停，不执行任何部署操作】**
+   - **网页本身已就绪**：代码已提交，只需推到 GitHub 私有仓库 → Vercel 导入 → 配置 3 个环境变量（`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`；**不要**带 `SUPABASE_DB_URL` 或本地其他密钥）→ 部署获得 `https://<项目>.vercel.app`。
+   - **还差 1：生产 Supabase Auth 回调白名单**：Site URL 改为生产域名，Redirect URLs 加入 `https://<项目>.vercel.app/auth/callback` 与 `/auth/reset-password`；否则生产注册/登录/重置密码邮件链接会被拒。
+   - **还差 2：Cloudflare 账号与 3 个 Worker Secrets**：`npx wrangler login` 后设置 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`COLLECTOR_INTERNAL_SECRET`，再 `npm run collector:deploy`（Cron `*/15 * * * *`）；`globalPaused` 已为 `false`，部署后即自动定时抓新闻。未部署前只可本机 `npm run collect` 手动抓。
+   - **可选（非上线阻塞）**：阶段 5 R2 文件直传（需激活 R2 并绑支付方式）、阶段 6 聊天 Realtime、阶段 8 安全审计与备份。
+8. **【下一步具体做什么 —— 等用户明确指令后再开始】**
+   - 若用户要上线：按第 7 条顺序执行，先 GitHub + Vercel + 生产 Auth 回调，再 Cloudflare Workers Cron；不改动现有 Supabase 数据库结构。
+   - 若用户要继续功能：在阶段 6（聊天真实 Realtime）、阶段 5（R2 文件直传）、阶段 8（安全审计/备份）中选择一项。
+   - 在本机继续抓新新闻：`cd D:\DATA\Demo\workspace\NEXUS && npm run collect`（依赖 `site_settings.ingestion_control.globalPaused=false` 与 `fetch_interval_minutes`；强制立即抓用 `npm run collect -- --force`）。
 
 ---
 
@@ -128,7 +202,7 @@ SUPABASE_DB_URL=
 ```powershell
 cd D:\DATA\Demo\workspace\NEXUS
 npm install
-#  filled .env.local 后：
+#  填好 .env.local 后：
 npm run typecheck
 npm run build
 npx next start -H 127.0.0.1 -p 3000
@@ -143,9 +217,10 @@ npx next start -H 127.0.0.1 -p 3000
 - 站长后台 `http://127.0.0.1:3000/admin`
 
 ### 构建与页面验证（已通过）
-- `npm run typecheck`：0 错误
-- `npm run build`：**24/24 路由 + Middleware** 构建通过
-- 所有页面 HTTP 200；无头浏览器实测桌面 1280×800 与移动 390×844：**零控制台错误、无横向溢出**；并排/列表切换、左侧私信入口、头像未读红点、发送消息交互正常。
+- `npm run typecheck`：0 错误（含 `workers/news-collector/src/*.ts`）
+- `npm run build`：阶段 3 为 24/24 路由 + Middleware；阶段 7/4 改为动态数据后为 **11/11 动态路由 + Middleware** 构建通过。
+- 阶段 2 无头浏览器实测桌面 1280×800 与移动 390×844：**零控制台错误、无横向溢出**；并排/列表切换、左侧私信入口、头像未读红点、发送消息交互正常。
+- 当前服务：`/` `/resources` `/auth/login` `/auth/register` 200；`/account` `/messages` `/admin` 未登录 307 → `/auth/login`；不存在的 `/news/<id>` 404；首页与详情页展示 104 条真实 RSS 新闻。
 
 ### 线上数据库验证 SQL（Supabase SQL Editor）
 ```sql
@@ -159,6 +234,9 @@ where schemaname = 'public' order by tablename;
 
 -- Realtime 应包含 chat_messages、chat_threads
 select tablename from pg_publication_tables where pubname = 'supabase_realtime';
+
+-- avatars 桶迁移完成后应返回 1 行
+select id, public, file_size_limit from storage.buckets where id = 'avatars';
 ```
 
 ### 安全检查

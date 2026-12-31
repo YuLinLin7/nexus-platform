@@ -1,0 +1,14 @@
+name = "nexus-news-collector"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+MAX_ARTICLES_PER_SOURCE = "15"
+
+# 通过 wrangler secret put 设置（切勿写入仓库）：
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#   npx wrangler secret put COLLECTOR_INTERNAL_SECRET

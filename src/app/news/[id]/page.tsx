@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Bookmark, Clock, ExternalLink, ShieldCheck } from "lucide-react";
-import { PREVIEW_ARTICLES } from "@/data/prototype-preview";
 import { NewsShell } from "@/components/layout/NewsShell";
+import { getArticleById } from "@/lib/public-data";
 
-export function generateStaticParams() {
-  return PREVIEW_ARTICLES.map((article) => ({ id: article.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function NewsDetailPage({
   params,
@@ -14,7 +12,7 @@ export default async function NewsDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const article = PREVIEW_ARTICLES.find((item) => item.id === id);
+  const article = await getArticleById(id);
 
   if (!article) {
     notFound();

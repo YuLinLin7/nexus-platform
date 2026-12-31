@@ -8,12 +8,16 @@
     "build": "next build",
     "start": "next start",
     "db:migrate": "node scripts/apply-migration.mjs",
+    "collect": "node --experimental-strip-types scripts/collect-news.mjs",
+    "collect:dry": "node --experimental-strip-types scripts/collect-news.mjs --dry-run",
+    "collector:deploy": "npx wrangler deploy --config workers/news-collector/wrangler.toml",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
+    "fast-xml-parser": "^5.12.2",
     "lucide-react": "^0.469.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
@@ -27,6 +31,7 @@
     "pg": "^8.23.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "undici": "^8.14.1"
   }
 }

@@ -1,13 +1,16 @@
 import { FileArchive, Lock, ShieldCheck, Upload } from "lucide-react";
 import { SUPPORTED_FILE_FORMATS, UPLOAD_POLICY } from "@/config/site";
-import { PREVIEW_FILES } from "@/data/prototype-preview";
+import { getApprovedFiles } from "@/lib/public-data";
 import { NewsShell } from "@/components/layout/NewsShell";
+
+export const dynamic = "force-dynamic";
 
 function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const files = await getApprovedFiles();
   const adminMaxMB = Math.round(UPLOAD_POLICY.adminMaxSizeBytes / (1024 * 1024));
   const userMaxMB = Math.round(UPLOAD_POLICY.userMaxSizeBytes / (1024 * 1024));
 
@@ -62,7 +65,7 @@ export default function ResourcesPage() {
       </div>
 
       <div className="grid gap-5 md:grid-cols-3">
-        {PREVIEW_FILES.map((file) => {
+        {files.map((file) => {
           const approved = file.reviewStatus === "approved";
           return (
             <div key={file.id} className="nexus-card flex flex-col p-5">
@@ -114,6 +117,11 @@ export default function ResourcesPage() {
             </div>
           );
         })}
+        {files.length === 0 && (
+          <p className="nexus-card col-span-full p-10 text-center text-sm text-slate-500">
+            当前暂无已审核通过的资源文件。
+          </p>
+        )}
       </div>
     </NewsShell>
   );
