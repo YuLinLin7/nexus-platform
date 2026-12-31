@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS — 站长管理后台高保真 UI 原型</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="admin-brand">
+        <a href="index.html" class="brand">
+          <span class="brand-mark blue">N</span>
+          <div>
+            <span class="brand-name" style="color:#fff;font-size:15px;">NEXUS</span>
+            <span class="admin-brand-sub">站长管理后台（原型）</span>
+          </div>
+        </a>
+      </div>
+
+      <nav id="adminNav" class="admin-nav" aria-label="后台导航"></nav>
+
+      <div class="admin-side-foot">
+        <a href="index.html">← 返回前台首页</a>
+      </div>
+    </aside>
+
+    <div class="admin-body">
+      <header class="admin-topbar">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <button id="menuToggle" type="button" class="mobile-toggle" aria-label="打开菜单">☰</button>
+          <h1 id="pageTitle">数据统计</h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+          <span class="badge badge-amber admin-header-badge">UI 原型 · 未接入服务端鉴权</span>
+          <button id="collectorBtn" type="button" class="btn btn-primary">▶ 采集已暂停</button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div class="notice-amber">
+          <strong>权限与数据透明声明：</strong>当前仅展示管理后台 13 个模块的高保真 UI 与前端交互状态。统计指标显示为 <code>—</code>，绝不伪造运营数据；正式上线后所有 <code>/admin/*</code> 路由与 API 将强制校验 <code>profiles.role IN ('admin','super_admin')</code>。
+        </div>
+        <div id="moduleContent"></div>
+      </main>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle">确认操作</h3>
+      <p id="modalDesc">该操作将写入系统审计日志。</p>
+      <div class="modal-actions">
+        <button id="modalCancel" type="button" class="btn btn-outline">取消</button>
+        <button id="modalOk" type="button" class="btn btn-primary">确认执行（原型演示）</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GROUPS = [
+      { label: "总览与内容", items: [
+        { id: "overview", name: "数据统计" },
+        { id: "news", name: "新闻管理" },
+        { id: "sources", name: "新闻来源管理" },
+        { id: "categories", name: "新闻分类管理" },
+        { id: "weights", name: "新闻权重管理" },
+        { id: "ingestion", name: "自动采集任务管理" }
+      ]},
+      { label: "社区与资源", items: [
+        { id: "users", name: "用户管理" },
+        { id: "files", name: "文件管理" },
+        { id: "file-review", name: "文件审核" },
+        { id: "reports", name: "私聊举报管理" }
+      ]},
+      { label: "系统运营", items: [
+        { id: "announcements", name: "网站公告管理" },
+        { id: "settings", name: "网站基础设置" },
+        { id: "logs", name: "系统日志" }
+      ]}
+    ];
+
+    let activeModule = "overview";
+    let collectorPaused = true;
+    const weights = { cat: 0.25, cred: 0.25, fresh: 0.30, heat: 0.20 };
+    const sources = [
+      { id: 1, name: "示例科技 RSS 订阅源", type: "RSS", url: "https://example.com/tech/rss.xml", cred: 92, interval: 30, enabled: false },
+      { id: 2, name: "示例科学开放 API", type: "API", url: "https://example.com/api/v1/science", cred: 95, interval: 60, enabled: false },
+      { id: 3, name: "示例财经 Atom 订阅", type: "ATOM", url: "https://example.com/finance/atom.xml", cred: 86, interval: 30, enabled: false }
+    ];
+    const sampleNews = [
+      { id: 1, cat: "科技", title: "[布局示例] 开源大模型推理框架迎来架构更新", catW: 1.4, cred: 92, age: 1.5, heat: 86, pinned: true },
+      { id: 2, cat: "国际政治", title: "[布局示例] 全球主要经济体发布年度数字贸易指导框架", catW: 1.2, cred: 90, age: 4.0, heat: 78, pinned: false },
+      { id: 3, cat: "科学", title: "[布局示例] 深空探测任务完成新一轮光谱采样数据回传", catW: 1.25, cred: 95, age: 6.5, heat: 72, pinned: false },
+      { id: 4, cat: "财经", title: "[布局示例] 季度云基础设施市场观察：零出站流量存储受关注", catW: 1.15, cred: 86, age: 8.0, heat: 68, pinned: false }
+    ];
+
+    let pendingAction = null;
+    function openConfirm(title, desc, fn) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalDesc").textContent = desc;
+      pendingAction = fn;
+      document.getElementById("confirmModal").classList.add("open");
+    }
+    document.getElementById("modalCancel").onclick = () => document.getElementById("confirmModal").classList.remove("open");
+    document.getElementById("modalOk").onclick = () => {
+      document.getElementById("confirmModal").classList.remove("open");
+      if (pendingAction) pendingAction();
+    };
+
+    const collectorBtn = document.getElementById("collectorBtn");
+    collectorBtn.onclick = () => {
+      openConfirm(
+        collectorPaused ? "恢复自动采集任务？" : "暂停自动采集任务？",
+        collectorPaused ? "阶段 4 接入 Cloudflare Workers 后将按来源周期自动采集。" : "暂停后将停止所有定时采集任务并写入审计日志。",
+        () => {
+          collectorPaused = !collectorPaused;
+          collectorBtn.textContent = collectorPaused ? "▶ 采集已暂停" : "⏸ 暂停采集";
+          collectorBtn.className = collectorPaused ? "btn btn-primary" : "btn btn-outline";
+        }
+      );
+    };
+
+    document.getElementById("menuToggle").onclick = () => {
+      document.getElementById("adminSidebar").classList.toggle("open");
+    };
+
+    function calcScore(item) {
+      const catNorm = Math.min(100, item.catW * 50);
+      const fresh = Math.exp(-(Math.LN2 / 24) * item.age) * 100;
+      const base = catNorm * weights.cat + item.cred * weights.cred + fresh * weights.fresh + item.heat * weights.heat;
+      return base + (item.pinned ? 1100 : 0);
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("adminNav");
+      nav.innerHTML = GROUPS.map(g => `
+        <div class="admin-group-label">${g.label}</div>
+        ${g.items.map(i => `<button type="button" class="admin-nav-btn ${activeModule === i.id ? "active" : ""}" data-id="${i.id}">${i.name}</button>`).join("")}
+      `).join("");
+      nav.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          activeModule = btn.dataset.id;
+          document.getElementById("adminSidebar").classList.remove("open");
+          renderNav();
+          renderContent();
+        };
+      });
+    }
+
+    function renderContent() {
+      const allItems = GROUPS.flatMap(g => g.items);
+      document.getElementById("pageTitle").textContent = allItems.find(i => i.id === activeModule)?.name || "数据统计";
+      const box = document.getElementById("moduleContent");
+
+      if (activeModule === "overview") {
+        box.innerHTML = `
+          <div class="kpi-grid">
+            <div class="card kpi-card"><div class="kpi-label">已发布新闻总数</div><div class="kpi-val">—</div><div class="kpi-hint">待接入 news_articles</div></div>
+            <div class="card kpi-card"><div class="kpi-label">启用中的新闻来源</div><div class="kpi-val">—</div><div class="kpi-hint">待接入 news_sources</div></div>
+            <div class="card kpi-card"><div class="kpi-label">待审核数字文件</div><div class="kpi-val">—</div><div class="kpi-hint">待接入 resource_files</div></div>
+            <div class="card kpi-card"><div class="kpi-label">待处理私聊举报</div><div class="kpi-val">—</div><div class="kpi-hint">待接入 chat_reports</div></div>
+          </div>
+          <div class="two-col">
+            <section class="card" style="padding:22px;">
+              <h2 style="margin:0 0 8px;font-size:15px;color:#0b1b3b;">外部服务连接清单</h2>
+              <div class="svc-row"><div><strong style="font-size:13.5px;">Supabase DB / Auth / Realtime</strong><div style="font-size:11.5px;color:#64748b;">待阶段 3 配置 .env.local</div></div><span class="badge badge-amber">未配置</span></div>
+              <div class="svc-row"><div><strong style="font-size:13.5px;">Cloudflare R2 私有存储</strong><div style="font-size:11.5px;color:#64748b;">待阶段 5 接入</div></div><span class="badge badge-amber">未配置</span></div>
+              <div class="svc-row"><div><strong style="font-size:13.5px;">Cloudflare Workers 采集器</strong><div style="font-size:11.5px;color:#64748b;">待阶段 4 部署</div></div><span class="badge badge-amber">未配置</span></div>
+              <div class="svc-row"><div><strong style="font-size:13.5px;">AI 摘要服务（可选）</strong><div style="font-size:11.5px;color:#64748b;">未配置时回退原始摘要</div></div><span class="badge badge-amber">未配置</span></div>
+            </section>
+            <section class="card" style="padding:22px;">
+              <h2 style="margin:0 0 4px;font-size:15px;color:#0b1b3b;">快速切换后台模块</h2>
+              <p style="margin:0;font-size:12px;color:#64748b;">点击以下卡片预览对应管理界面</p>
+              <div class="shortcut-grid">
+                <button class="shortcut-btn" data-go="news">新闻置顶管理</button>
+                <button class="shortcut-btn" data-go="sources">来源启停控制</button>
+                <button class="shortcut-btn" data-go="weights">权重实时调优</button>
+                <button class="shortcut-btn" data-go="ingestion">采集任务调度</button>
+                <button class="shortcut-btn" data-go="file-review">文件审核队列</button>
+                <button class="shortcut-btn" data-go="reports">私聊举报处置</button>
+              </div>
+            </section>
+          </div>`;
+        box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { activeModule = b.dataset.go; renderNav(); renderContent(); });
+        return;
+      }
+
+      if (activeModule === "weights") {
+        const ranked = [...sampleNews].map(n => ({ ...n, score: calcScore(n) })).sort((a, b) => b.score - a.score);
+        box.innerHTML = `
+          <div class="weights-grid">
+            <section class="card" style="padding:22px;">
+              <h2 style="margin:0 0 6px;font-size:15px;color:#0b1b3b;">综合权重参数（无需改代码）</h2>
+              <p style="margin:0;font-size:12px;color:#64748b;">保存后写入 site_settings.ranking_weights</p>
+              <div class="slider-row"><label><span>分类权重占比</span><span id="v-cat">${weights.cat.toFixed(2)}</span></label><input type="range" min="0" max="1" step="0.05" value="${weights.cat}" data-w="cat" /></div>
+              <div class="slider-row"><label><span>来源可信度占比</span><span id="v-cred">${weights.cred.toFixed(2)}</span></label><input type="range" min="0" max="1" step="0.05" value="${weights.cred}" data-w="cred" /></div>
+              <div class="slider-row"><label><span>发布时效占比</span><span id="v-fresh">${weights.fresh.toFixed(2)}</span></label><input type="range" min="0" max="1" step="0.05" value="${weights.fresh}" data-w="fresh" /></div>
+              <div class="slider-row"><label><span>可验证热度占比</span><span id="v-heat">${weights.heat.toFixed(2)}</span></label><input type="range" min="0" max="1" step="0.05" value="${weights.heat}" data-w="heat" /></div>
+            </section>
+            <section class="card" style="padding:22px;">
+              <h2 style="margin:0 0 6px;font-size:15px;color:#0b1b3b;">实时排序得分预览</h2>
+              <p style="margin:0 0 10px;font-size:12px;color:#64748b;">拖动左侧滑块可实时查看排序权重分值变化</p>
+              <div id="rankedList">
+                ${ranked.map((r, i) => `<div class="svc-row"><div><strong style="color:#64748b;margin-right:8px;">#${i + 1}</strong><strong style="font-size:13.5px;">${r.title}</strong><div style="font-size:11.5px;color:#94a3b8;">${r.cat}${r.pinned ? " · 已置顶" : ""}</div></div><span class="score-pill">${r.score.toFixed(1)}</span></div>`).join("")}
+              </div>
+            </section>
+          </div>`;
+        box.querySelectorAll("input[data-w]").forEach(inp => {
+          inp.oninput = (e) => {
+            const k = e.target.dataset.w;
+            weights[k] = Number(e.target.value);
+            document.getElementById("v-" + k).textContent = weights[k].toFixed(2);
+            const list = [...sampleNews].map(n => ({ ...n, score: calcScore(n) })).sort((a, b) => b.score - a.score);
+            document.getElementById("rankedList").innerHTML = list.map((r, i) =>
+              `<div class="svc-row"><div><strong style="color:#64748b;margin-right:8px;">#${i + 1}</strong><strong style="font-size:13.5px;">${r.title}</strong><div style="font-size:11.5px;color:#94a3b8;">${r.cat}${r.pinned ? " · 已置顶" : ""}</div></div><span class="score-pill">${r.score.toFixed(1)}</span></div>`
+            ).join("");
+          };
+        });
+        return;
+      }
+
+      if (activeModule === "sources") {
+        box.innerHTML = `
+          <section class="card" style="overflow:hidden;">
+            <div style="padding:18px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;gap:10px;">
+              <div><h2 style="margin:0;font-size:15px;color:#0b1b3b;">新闻来源管理（示例结构）</h2><div style="font-size:12px;color:#64748b;">仅限合规公开 RSS / Atom / 官方 API</div></div>
+              <button type="button" class="btn btn-primary">+ 新增来源（阶段 4 接入）</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>来源名称</th><th>协议</th><th>可信度</th><th>频率</th><th>状态</th><th style="text-align:right;">操作</th></tr></thead>
+                <tbody>
+                  ${sources.map(s => `<tr>
+                    <td><strong>${s.name}</strong><div style="font-size:11.5px;color:#94a3b8;">${s.url}</div></td>
+                    <td>${s.type}</td><td>${s.cred}</td><td>${s.interval} 分钟</td>
+                    <td><span class="badge ${s.enabled ? "badge-emerald" : "badge-gray"}">${s.enabled ? "已启用（预览）" : "已停用"}</span></td>
+                    <td style="text-align:right;"><button type="button" class="btn btn-outline" data-src="${s.id}" style="height:30px;padding:0 10px;font-size:12px;">${s.enabled ? "停用" : "启用"}</button></td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>`;
+        box.querySelectorAll("[data-src]").forEach(b => b.onclick = () => {
+          const s = sources.find(x => x.id === Number(b.dataset.src));
+          s.enabled = !s.enabled;
+          renderContent();
+        });
+        return;
+      }
+
+      if (activeModule === "news") {
+        box.innerHTML = `
+          <section class="card" style="padding:20px 22px;">
+            <h2 style="margin:0 0 10px;font-size:15px;color:#0b1b3b;">新闻管理（支持人工置顶预览）</h2>
+            ${sampleNews.map(n => `
+              <div class="svc-row">
+                <div>
+                  <div style="display:flex;gap:6px;margin-bottom:4px;"><span class="badge badge-blue">${n.cat}</span>${n.pinned ? '<span class="badge badge-navy">已置顶</span>' : ""}</div>
+                  <strong style="font-size:13.5px;">${n.title}</strong>
+                </div>
+                <button type="button" class="btn ${n.pinned ? "btn-navy" : "btn-outline"}" data-pin="${n.id}" style="height:32px;font-size:12px;">${n.pinned ? "取消置顶" : "置顶"}</button>
+              </div>`).join("")}
+          </section>`;
+        box.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => {
+          const n = sampleNews.find(x => x.id === Number(b.dataset.pin));
+          openConfirm(n.pinned ? "取消置顶此新闻？" : "置顶此新闻到首页精选？", "正式接入后变更将实时生效并写入 audit_logs。", () => {
+            n.pinned = !n.pinned;
+            renderContent();
+          });
+        });
+        return;
+      }
+
+      box.innerHTML = `
+        <section class="card" style="padding:40px 24px;text-align:center;">
+          <h2 style="margin:0;font-size:17px;color:#0b1b3b;">${allItems.find(i => i.id === activeModule)?.name}</h2>
+          <p style="margin:10px auto 0;max-width:520px;font-size:13.5px;color:#64748b;">
+            该模块的 PostgreSQL 数据表、RLS 行级安全策略与服务端路由规划已在 <code>docs/ARCHITECTURE.md</code> 与 <code>supabase/migrations/0001_initial_schema.sql</code> 中完成设计，确认方案后进入分阶段开发。
+          </p>
+        </section>`;
+    }
+
+    renderNav();
+    renderContent();
+  </script>
+</body>
+</html>

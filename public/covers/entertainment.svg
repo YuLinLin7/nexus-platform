@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#1E40AF"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <rect x="400" y="128" width="290" height="194" rx="22" fill="#FFFFFF" fill-opacity="0.08" stroke="#93C5FD" stroke-opacity="0.55" stroke-width="2"/>
+  <polygon points="520,185 520,265 592,225" fill="#DBEAFE"/>
+  <rect x="76" y="285" width="220" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.28"/>
+  <rect x="76" y="310" width="140" height="10" rx="5" fill="#60A5FA" fill-opacity="0.45"/>
+  <text x="76" y="96" fill="#DBEAFE" font-family="Inter,PingFang SC,sans-serif" font-size="22" font-weight="700" letter-spacing="4">NEXUS · CULTURE</text>
+</svg>

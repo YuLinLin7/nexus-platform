@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1B3B"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <g opacity="0.18" stroke="#93C5FD" stroke-width="1.5">
+    <path d="M0 90H800M0 180H800M0 270H800M0 360H800"/>
+    <path d="M160 0V450M320 0V450M480 0V450M640 0V450"/>
+  </g>
+  <circle cx="590" cy="210" r="118" fill="#3B82F6" fill-opacity="0.22"/>
+  <circle cx="590" cy="210" r="76" stroke="#BFDBFE" stroke-opacity="0.65" stroke-width="2"/>
+  <rect x="76" y="136" width="290" height="178" rx="18" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.2"/>
+  <rect x="108" y="172" width="120" height="12" rx="6" fill="#60A5FA"/>
+  <rect x="108" y="202" width="215" height="10" rx="5" fill="#E2E8F0" fill-opacity="0.8"/>
+  <rect x="108" y="226" width="180" height="10" rx="5" fill="#E2E8F0" fill-opacity="0.5"/>
+  <rect x="108" y="250" width="200" height="10" rx="5" fill="#E2E8F0" fill-opacity="0.35"/>
+  <text x="76" y="96" fill="#DBEAFE" font-family="Inter,PingFang SC,sans-serif" font-size="22" font-weight="700" letter-spacing="4">NEXUS · TECH</text>
+</svg>

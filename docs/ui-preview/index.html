@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS — 前台首页高保真 UI 原型</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="preview-banner">
+    <span class="preview-dot"></span>
+    阶段 1 高保真 UI 原型预览 · 当前未接入真实数据库与采集服务，以下条目仅用于界面排版评审
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">N</span>
+          <span class="brand-name">NEXUS</span>
+        </a>
+        <nav class="main-nav" aria-label="主导航">
+          <a href="index.html" class="active">首页</a>
+          <a href="#news-feed">新闻中心</a>
+          <a href="#resources">资源中心</a>
+        </nav>
+      </div>
+
+      <div class="header-search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索新闻标题、来源或关键词..." />
+      </div>
+
+      <div class="header-actions">
+        <a href="#auth-section" class="btn btn-outline header-login-btn">登录 / 注册</a>
+        <div class="avatar-wrap">
+          <button id="avatarBtn" type="button" class="avatar-btn" aria-expanded="false">
+            <span class="avatar-circle">U</span>
+            <span class="avatar-label">账户菜单</span>
+          </button>
+          <div id="avatarDropdown" class="dropdown" role="menu">
+            <div class="dropdown-head">
+              <strong>访客预览状态</strong>
+              <span>Supabase Auth 尚未配置</span>
+            </div>
+            <a href="#auth-section" class="dropdown-item">个人资料与设置</a>
+            <a href="#news-feed" class="dropdown-item">我的收藏与历史</a>
+            <a href="#resources" class="dropdown-item">我的上传与下载</a>
+            <a href="#auth-section" class="dropdown-item">
+              <span>消息通知</span><span class="pill-mini">未接入</span>
+            </a>
+            <div class="dropdown-sep"></div>
+            <a href="admin.html" class="dropdown-item" style="font-weight:600;color:#0b1b3b;">
+              站长管理后台（原型）→
+            </a>
+          </div>
+        </div>
+        <button id="mobileNavBtn" type="button" class="mobile-toggle" aria-label="展开导航">☰</button>
+      </div>
+    </div>
+    <div id="mobileNavPanel" class="mobile-nav-panel">
+      <input id="mobileSearchInput" type="search" placeholder="搜索新闻标题、来源或关键词..." />
+      <div class="mobile-nav-links">
+        <a href="index.html">首页</a>
+        <a href="#news-feed">新闻中心</a>
+        <a href="#resources">资源中心</a>
+        <a href="#auth-section">登录 / 注册</a>
+        <a href="admin.html" style="color:#2563eb;font-weight:600;">站长管理后台（原型）→</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container home-main">
+    <section class="hero-grid">
+      <article class="hero-card">
+        <div>
+          <div class="hero-badges">
+            <span class="badge badge-accent">今日精选 · 置顶示例</span>
+            <span class="badge badge-glass">科技</span>
+            <span class="badge badge-glass">可信度 92</span>
+          </div>
+          <h1>[布局示例] 开源大模型推理框架迎来架构更新，端侧部署内存占用显著下降</h1>
+          <p>此处展示今日精选新闻摘要排版样式（约 2~3 行）。正式接入后内容严格来自已授权 RSS / 官方公开 API，并强制保留原文出处与直达链接，绝不编造新闻内容。</p>
+        </div>
+        <div class="hero-footer">
+          <div>示例来源 · Tech RSS &nbsp;·&nbsp; 18:30（示例时间）</div>
+          <div style="display:flex;gap:10px;">
+            <a href="https://example.com" target="_blank" rel="noreferrer" class="btn btn-outline">查看原文 ↗</a>
+            <button type="button" class="btn btn-ghost-white">收藏</button>
+          </div>
+        </div>
+      </article>
+
+      <aside class="card hot-panel">
+        <div class="panel-head">
+          <h2>热门新闻</h2>
+          <span class="badge badge-gray">综合权重排序</span>
+        </div>
+        <ol id="hotList" class="hot-list"></ol>
+      </aside>
+    </section>
+
+    <section id="news-feed" class="section">
+      <div class="section-head">
+        <div>
+          <h2>新闻中心</h2>
+          <p>支持 8 大分类浏览、综合权重 / 最新 / 热门排序与来源追溯</p>
+        </div>
+        <div class="segmented" id="sortTabs">
+          <button type="button" data-sort="composite" class="active">综合推荐</button>
+          <button type="button" data-sort="latest">最新</button>
+          <button type="button" data-sort="hot">热门</button>
+        </div>
+      </div>
+
+      <div id="categoryChips" class="chips"></div>
+      <div id="newsGrid" class="news-grid"></div>
+    </section>
+
+    <section id="resources" class="section">
+      <div class="section-head">
+        <div>
+          <h2>文件资源中心</h2>
+          <p>支持 APK / IPA / EXE / ZIP / RAR / PDF，强制通过类型、魔数与大小校验，审核后方可公开下载</p>
+        </div>
+        <button type="button" class="btn btn-primary">↑ 上传资源（阶段 5 接入）</button>
+      </div>
+
+      <div class="format-row">
+        <span class="format-pill"><strong>APK</strong><span>Android</span></span>
+        <span class="format-pill"><strong>IPA</strong><span>iOS</span></span>
+        <span class="format-pill"><strong>EXE</strong><span>Windows</span></span>
+        <span class="format-pill"><strong>ZIP</strong><span>压缩包</span></span>
+        <span class="format-pill"><strong>RAR</strong><span>压缩包</span></span>
+        <span class="format-pill"><strong>PDF</strong><span>文档</span></span>
+      </div>
+
+      <div class="resource-grid">
+        <div class="card res-card">
+          <div class="res-top">
+            <span class="res-icon">PDF</span>
+            <span class="badge badge-emerald">✓ 已审核</span>
+          </div>
+          <h3>[示例资源] NEXUS 系统架构与接口设计参考手册</h3>
+          <p>仅展示资源卡片与审核状态标签样式，尚未连接 Cloudflare R2 私有存储。</p>
+          <div class="res-foot">
+            <span>PDF · 3.3 MB · v1.0.0</span>
+            <span class="news-link">安全下载（待接入）</span>
+          </div>
+        </div>
+
+        <div class="card res-card">
+          <div class="res-top">
+            <span class="res-icon">APK</span>
+            <span class="badge badge-emerald">✓ 已审核</span>
+          </div>
+          <h3>[示例资源] 跨平台效率工具安装包（Android）</h3>
+          <p>演示 APK 格式标签、版本号、更新说明与已审核公开下载状态。</p>
+          <div class="res-foot">
+            <span>APK · 17.7 MB · v2.1.3</span>
+            <span class="news-link">安全下载（待接入）</span>
+          </div>
+        </div>
+
+        <div class="card res-card">
+          <div class="res-top">
+            <span class="res-icon">ZIP</span>
+            <span class="badge badge-amber">待审核 · 禁止下载</span>
+          </div>
+          <h3>[示例资源] 桌面端开发辅助压缩包（待审核示例）</h3>
+          <p>未经管理员审核的文件不会签发公开下载签名 URL，确保平台安全。</p>
+          <div class="res-foot">
+            <span>ZIP · 9.0 MB · v0.9.0</span>
+            <span>审核中</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="auth-section" class="info-grid">
+      <div class="card info-card">
+        <h3>账户与权限隔离体系</h3>
+        <p>阶段 3 将接入 Supabase Auth，支持邮箱注册、验证、登录退出与密码找回。普通用户无法修改角色权限，站长后台仅限管理员访问。</p>
+        <a href="admin.html" class="btn btn-navy">预览站长管理后台 →</a>
+      </div>
+      <div id="messages-note" class="card info-card">
+        <h3>私信对话（本地预览）</h3>
+        <p>Next.js 版本已加入私信对话页面，入口位于左侧边栏「用户中心」上方；有未读消息时右上角头像右下角显示小红点。当前为本地预览模式，阶段 6 接入 Supabase Realtime 后实现真实实时收发。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand">
+            <span class="brand-mark blue">N</span>
+            <span class="brand-name" style="color:#fff;">NEXUS</span>
+          </div>
+          <p style="margin:12px 0 0;font-size:13px;color:#94a3b8;max-width:420px;">
+            个人新闻资讯与数字资源共享平台。采用深蓝 / 纯白 / 浅灰现代化设计语言，职责分离、安全可控。
+          </p>
+        </div>
+        <div>
+          <p class="footer-title">平台导航</p>
+          <ul class="footer-list">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="#news-feed">新闻中心</a></li>
+            <li><a href="#resources">文件资源中心</a></li>
+            <li><a href="admin.html">站长管理后台（原型）</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-title">第三方服务配置状态</p>
+          <ul class="footer-list">
+            <li class="footer-svc"><span>Supabase DB / Auth / Realtime</span><span class="tag-unconfigured">未配置</span></li>
+            <li class="footer-svc"><span>Cloudflare R2 私有存储</span><span class="tag-unconfigured">未配置</span></li>
+            <li class="footer-svc"><span>Cloudflare Workers 采集器</span><span class="tag-unconfigured">未配置</span></li>
+            <li class="footer-svc"><span>AI 摘要服务（可选）</span><span class="tag-unconfigured">未配置</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 NEXUS · Phase 1 高保真 UI 评审版</span>
+        <span>安全原则：所有新闻保留原文出处 · 文件审核通过后方可公开下载</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = [
+      { slug: "all", name: "全部分类" },
+      { slug: "world", name: "国际政治" },
+      { slug: "tech", name: "科技" },
+      { slug: "finance", name: "财经" },
+      { slug: "entertainment", name: "影视娱乐" },
+      { slug: "society", name: "社会" },
+      { slug: "science", name: "科学" },
+      { slug: "gaming", name: "游戏" },
+      { slug: "other", name: "其他" }
+    ];
+
+    const ARTICLES = [
+      { id: 1, cat: "tech", catName: "科技", pinned: true, cred: 92, heat: 79, score: 1086.4, time: "17:40", source: "示例来源 · Tech RSS", title: "[布局示例] 开源大模型推理框架迎来架构更新，端侧部署内存占用显著下降", summary: "此处展示新闻摘要排版样式（约 2~3 行）。正式接入后严格来自已授权 RSS / 官方公开 API。" },
+      { id: 2, cat: "world", catName: "国际政治", pinned: false, cred: 90, heat: 94, score: 84.2, time: "17:15", source: "示例来源 · World Feed", title: "[布局示例] 全球主要经济体发布年度数字贸易与数据跨境流动指导框架", summary: "国际政治与宏观治理类卡片示例，展示来源可信度标签、分类徽章与收藏入口。" },
+      { id: 3, cat: "science", catName: "科学", pinned: false, cred: 95, heat: 72, score: 81.9, time: "19:05", source: "示例来源 · Science API", title: "[布局示例] 深空探测任务完成新一轮光谱采样数据回传与公开归档", summary: "科学分类排版示例，正式环境支持关键词自动归类及管理员人工改类。", ai: true },
+      { id: 4, cat: "finance", catName: "财经", pinned: false, cred: 86, heat: 68, score: 77.5, time: "14:10", source: "示例来源 · Finance RSS", title: "[布局示例] 季度云基础设施市场观察：零出站流量对象存储受到开发者青睐", summary: "财经分类排版示例，展示精简摘要与元信息层级。" },
+      { id: 5, cat: "gaming", catName: "游戏", pinned: false, cred: 82, heat: 64, score: 73.1, time: "12:20", source: "示例来源 · Game Feed", title: "[布局示例] 独立游戏开发者工具链升级，跨平台打包效率提升", summary: "游戏分类列表项示例，用于验证桌面端与移动端下的文本折行效果。" },
+      { id: 6, cat: "entertainment", catName: "影视娱乐", pinned: false, cred: 80, heat: 59, score: 69.8, time: "10:50", source: "示例来源 · Culture RSS", title: "[布局示例] 年度数字电影修复展映计划公布，涵盖多部经典科幻作品", summary: "影视娱乐分类列表项示例。" }
+    ];
+
+    let activeCat = "all";
+    let activeSort = "composite";
+    let query = "";
+
+    const hotList = document.getElementById("hotList");
+    [...ARTICLES].sort((a, b) => b.heat - a.heat).slice(0, 5).forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span class="rank-num ${idx < 3 ? "top" : ""}">${idx + 1}</span>
+        <div>
+          <div class="hot-title">${item.title}</div>
+          <div class="hot-meta">${item.catName} · 热度分 ${item.heat}</div>
+        </div>`;
+      hotList.appendChild(li);
+    });
+
+    const chipBox = document.getElementById("categoryChips");
+    const newsGrid = document.getElementById("newsGrid");
+
+    function renderChips() {
+      chipBox.innerHTML = CATEGORIES.map(c =>
+        `<button type="button" class="chip ${activeCat === c.slug ? "active" : ""}" data-cat="${c.slug}">${c.name}</button>`
+      ).join("");
+      chipBox.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => { activeCat = btn.dataset.cat; renderChips(); renderNews(); });
+      });
+    }
+
+    function renderNews() {
+      const q = query.trim().toLowerCase();
+      let list = ARTICLES.filter(a =>
+        (activeCat === "all" || a.cat === activeCat) &&
+        (!q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.source.toLowerCase().includes(q))
+      );
+      list.sort((a, b) => {
+        if (activeSort === "latest") return b.time.localeCompare(a.time);
+        if (activeSort === "hot") return b.heat - a.heat;
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return b.score - a.score;
+      });
+      newsGrid.innerHTML = list.length ? list.map(a => `
+        <article class="card card-hover news-card">
+          <div class="news-card-top">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="badge badge-blue">${a.catName}</span>
+              ${a.pinned ? '<span class="badge badge-navy">置顶</span>' : ""}
+              ${a.ai ? '<span class="badge badge-gray">AI 摘要示例</span>' : ""}
+            </div>
+            <span style="color:#94a3b8;">可信度 ${a.cred}</span>
+          </div>
+          <h3>${a.title}</h3>
+          <p>${a.summary}</p>
+          <div class="news-card-foot">
+            <span>${a.source}</span>
+            <a href="https://example.com" target="_blank" rel="noreferrer" class="news-link">原文链接 ↗</a>
+          </div>
+        </article>`).join("") : `<div class="card" style="grid-column:1/-1;padding:32px;text-align:center;color:#64748b;">当前筛选条件下暂无示例条目</div>`;
+    }
+
+    document.querySelectorAll("#sortTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeSort = btn.dataset.sort;
+        document.querySelectorAll("#sortTabs button").forEach(b => b.classList.toggle("active", b === btn));
+        renderNews();
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", (e) => { query = e.target.value; renderNews(); });
+    document.getElementById("mobileSearchInput").addEventListener("input", (e) => { query = e.target.value; renderNews(); });
+    document.getElementById("mobileNavBtn").addEventListener("click", () => {
+      document.getElementById("mobileNavPanel").classList.toggle("open");
+    });
+
+    const avatarBtn = document.getElementById("avatarBtn");
+    const avatarDropdown = document.getElementById("avatarDropdown");
+    avatarBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = avatarDropdown.classList.toggle("open");
+      avatarBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", () => {
+      avatarDropdown.classList.remove("open");
+      avatarBtn.setAttribute("aria-expanded", "false");
+    });
+
+    renderChips();
+    renderNews();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1B3B"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <circle cx="490" cy="225" r="82" fill="#FFFFFF" fill-opacity="0.1" stroke="#BFDBFE" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="595" cy="225" r="82" fill="#FFFFFF" fill-opacity="0.08" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="542" cy="175" r="64" fill="#60A5FA" fill-opacity="0.16"/>
+  <rect x="76" y="295" width="200" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.28"/>
+  <text x="76" y="96" fill="#DBEAFE" font-family="Inter,PingFang SC,sans-serif" font-size="22" font-weight="700" letter-spacing="4">NEXUS · SOCIETY</text>
+</svg>

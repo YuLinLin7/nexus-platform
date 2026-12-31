@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1B3B"/>
+      <stop offset="1" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <polygon points="560,115 690,190 690,295 560,365 430,295 430,190" fill="#3B82F6" fill-opacity="0.2" stroke="#93C5FD" stroke-opacity="0.6" stroke-width="2"/>
+  <polygon points="560,165 640,210 640,275 560,315 480,275 480,210" fill="#60A5FA" fill-opacity="0.22" stroke="#DBEAFE" stroke-opacity="0.7" stroke-width="2"/>
+  <circle cx="560" cy="240" r="18" fill="#DBEAFE" fill-opacity="0.85"/>
+  <rect x="76" y="295" width="185" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.26"/>
+  <text x="76" y="96" fill="#DBEAFE" font-family="Inter,PingFang SC,sans-serif" font-size="22" font-weight="700" letter-spacing="4">NEXUS · GAMING</text>
+</svg>

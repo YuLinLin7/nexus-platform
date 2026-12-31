@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nexus-navy: #0b1b3b;
+  --nexus-navy-soft: #122650;
+  --nexus-accent: #2563eb;
+  --nexus-accent-hover: #1d4ed8;
+  --nexus-bg: #f4f6f9;
+  --nexus-surface: #ffffff;
+  --nexus-border: #e2e8f0;
+  --nexus-text: #0f172a;
+  --nexus-text-muted: #475569;
+  --nexus-text-subtle: #64748b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--nexus-bg);
+    color: var(--nexus-text);
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.nexus-card {
+  @apply rounded-xl border border-surface-border bg-white shadow-card transition-all duration-200;
+}
+
+.nexus-card-hover {
+  @apply nexus-card hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-elevated;
+}
+
+.nexus-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40;
+}
+
+.nexus-btn-navy {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy-800;
+}
+
+.nexus-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-surface-border bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-navy-900;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
