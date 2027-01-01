@@ -4,8 +4,22 @@ import { ArrowLeft, Bookmark, Clock, ExternalLink, ShieldCheck } from "lucide-re
 import { NewsShell } from "@/components/layout/NewsShell";
 import { ArticleImage } from "@/components/news/ArticleImage";
 import { getArticleById } from "@/lib/public-data";
+import { getSupabaseAdminClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
+// 文章详情内容入库后不变，缓存 5 分钟以减少 Netlify 函数调用
+export const revalidate = 300;
+
+// 动态参数路由必须提供 generateStaticParams 才会进入 ISR 缓存；新文章首次访问按需生成
+export async function generateStaticParams() {
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("news_articles")
+    .select("id")
+    .eq("status", "published")
+    .limit(500);
+  return ((data ?? []) as { id: string }[]).map((row) => ({ id: row.id }));
+}
 
 export default async function NewsDetailPage({
   params,
