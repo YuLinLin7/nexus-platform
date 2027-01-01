@@ -1,7 +1,7 @@
 # NEXUS 项目交接说明书（HANDOFF）
 
 > **交接时间**：2026-12-31 22:57（GMT+8）；**复核更新**：2027-01-01 00:03（GMT+8）
-> **当前状态**：**已上线（2027-01-01 18:40 GMT+8）。** 生产站点 `https://nexus-platform-2027.netlify.app`（Netlify + Next.js Runtime v5）；GitHub 公开仓库 `https://github.com/YuLinLin7/nexus-platform`；Cloudflare Worker `nexus-news-collector` 每 15 分钟定时采集 8 个公开 RSS 源。阶段 3/7/4 均已完成并验收。**唯一待用户确认项：Supabase 生产 Auth 回调白名单（见第五节第 7 条）。**
+> **当前状态**：**已上线（2027-01-01 18:40 GMT+8）。** 生产站点 `https://nexus-platform-2027.netlify.app`（Netlify + Next.js Runtime v5）；GitHub 公开仓库 `https://github.com/YuLinLin7/nexus-platform`；Cloudflare Worker `nexus-news-collector` 每 15 分钟定时采集 8 个公开 RSS 源。阶段 3/7/4 均已完成并验收，Supabase 生产 Auth 回调白名单已由用户在 Dashboard 刷新确认留存。**可选复验：待 Supabase 邮件速率限制窗口恢复后做一次生产注册邮件联调。**
 > **项目根目录**：`D:\DATA\Demo\workspace\NEXUS`（后续编辑均在此目录；注意 WorkBuddy 会话默认 cwd 可能是空目录，操作前先切到该路径）
 > **本地预览**：`http://localhost:3000` / `http://127.0.0.1:3000`（本地服务当前未启动，启动命令见第六节；未登录访问 `/account` `/messages` `/admin` 307 跳转 `/auth/login`）
 > **Git 状态**：`master` 分支，已推送至 `https://github.com/YuLinLin7/nexus-platform`；最新提交见 `git log -1`，`.env.local` 已被 `.gitignore` 忽略。
@@ -189,10 +189,10 @@ SUPABASE_DB_URL=                   # 已填（直连串）
    - **Cloudflare Workers 定时采集已部署**：`nexus-news-collector`（`https://nexus-news-collector.bilibiliblade.workers.dev`），Cron `*/15 * * * *`，3 个 Secrets 已设置。`collector.ts` 已改为每源批量 upsert，规避 Workers Free 50 次子请求/调用上限；实测 8 源全部成功。
    - **新闻页布局改动**：侧边栏收起时并排网格每行 4 张，展开时缩回 3 张（`SidebarStateContext` + `HomeView.tsx`）。
    - **端到端验证通过**：`/` `/auth/login` `/auth/register` `/resources` 200，`/admin` 未登录 307 跳登录页，不存在新闻 404，首页显示真实新闻、详情页 200。
-   - **唯一待用户确认：生产 Supabase Auth 回调白名单**——Site URL 改为 `https://nexus-platform-2027.netlify.app`，Redirect URLs 追加 `https://nexus-platform-2027.netlify.app/auth/callback` 与 `/auth/reset-password`（保留 localhost 四条）。公开接口不返回这两项，需用户在 Dashboard 确认；未加则生产注册/找回密码邮件链接会被拒。
+   - **生产 Supabase Auth 回调白名单已确认**：Site URL 改为 `https://nexus-platform-2027.netlify.app`，Redirect URLs 追加 `https://nexus-platform-2027.netlify.app/auth/callback` 与 `/auth/reset-password`（保留 localhost 四条）；用户已在 Dashboard 刷新确认留存。生产 Auth 密码登录链路连通（400 invalid_credentials 探测）。真实注册邮件联调当时被 Supabase `429 over_email_send_rate_limit` 挡住，未创建测试账号，可在限流窗口恢复后复验。
    - **可选（非上线阻塞）**：阶段 5 R2 文件直传（需激活 R2 并绑支付方式）、阶段 6 聊天 Realtime、阶段 8 安全审计与备份。
 8. **【下一步具体做什么】**
-   - 确认 Supabase 生产 Auth 回调白名单已在 Dashboard 保存，然后做一次生产注册/登录联调。
+   - 可选：待 Supabase 邮件速率限制恢复后，用真实邮箱在生产站完成一次注册/邮箱验证联调。
    - 若继续功能：在阶段 6（聊天真实 Realtime）、阶段 5（R2 文件直传）、阶段 8（安全审计/备份）中选择一项。
    - 在本机继续抓新新闻：`cd D:\DATA\Demo\workspace\NEXUS && npm run collect`（依赖 `site_settings.ingestion_control.globalPaused=false` 与 `fetch_interval_minutes`；强制立即抓用 `npm run collect -- --force`）。
 
