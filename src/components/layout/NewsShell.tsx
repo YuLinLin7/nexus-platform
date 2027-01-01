@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -23,6 +23,9 @@ import { logoutAction } from "@/app/actions/auth";
 import { useChat } from "@/components/chat/ChatProvider";
 import { PREVIEW_BANNER_TEXT } from "@/data/prototype-preview";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+
+/** 向内容区暴露左侧边栏展开/收起状态，供新闻网格按可用宽度切换列数 */
+export const SidebarStateContext = createContext<{ collapsed: boolean }>({ collapsed: false });
 
 interface ShellUser {
   id: string;
@@ -419,7 +422,9 @@ export function NewsShell({
           </header>
 
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-            {children}
+            <SidebarStateContext.Provider value={{ collapsed }}>
+              {children}
+            </SidebarStateContext.Provider>
           </main>
 
           <footer className="mt-10 border-t border-surface-border bg-white px-4 py-5 text-center text-xs text-slate-500 sm:px-6">

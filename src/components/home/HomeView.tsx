@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, Flame, LayoutGrid, List, Pin, Search, Sparkles } from "lucide-react";
 import { NEWS_CATEGORIES } from "@/config/site";
-import { NewsShell } from "@/components/layout/NewsShell";
+import { NewsShell, SidebarStateContext } from "@/components/layout/NewsShell";
 import type { NewsArticle } from "@/types/nexus";
 
 const PAGE_SIZE = 6;
@@ -21,6 +21,7 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
   const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const { collapsed: sidebarCollapsed } = useContext(SidebarStateContext);
 
   // 读取用户上次选择的版面排列方式（并排网格 / 单行列表）
   useEffect(() => {
@@ -269,7 +270,11 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
 
       {/* 新闻信息流：支持「并排卡片网格」与「一行一个列表」自由切换 */}
       {layoutMode === "grid" ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" data-layout-mode="grid">
+        <div
+          className={`grid gap-5 md:grid-cols-2 ${sidebarCollapsed ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
+          data-layout-mode="grid"
+          data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}
+        >
           {feedArticles.map((article) => (
             <Link
               key={article.id}
