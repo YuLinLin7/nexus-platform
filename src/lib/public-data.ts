@@ -126,7 +126,13 @@ export async function getPublishedArticles(): Promise<NewsArticle[]> {
     .order("is_pinned", { ascending: false })
     .order("published_at", { ascending: false })
     .limit(200);
-  return ((data ?? []) as unknown as ArticleRelationsRow[]).map(mapWithRelations);
+  return ((data ?? []) as unknown as ArticleRelationsRow[]).map((row) => {
+    const article = mapWithRelations(row);
+    // 列表卡片只展示两行摘要，截断后显著减小首屏 RSC 体积；详情页仍读取完整摘要
+    const summary =
+      article.summary.length > 180 ? `${article.summary.slice(0, 180)}…` : article.summary;
+    return { ...article, summary };
+  });
 }
 
 export async function getArticleById(id: string): Promise<NewsArticle | null> {
