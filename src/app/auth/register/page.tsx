@@ -72,9 +72,13 @@ export default function RegisterPage() {
     formData.set("avatar", avatarFile);
     setError(null);
     startTransition(async () => {
-      const result = await registerAction(formData);
-      if (result?.error) setError(result.error);
-      if (result?.success) setSuccess(result.success);
+      try {
+        const result = await registerAction(formData);
+        if (result?.error) setError(result.error);
+        if (result?.success) setSuccess(result.success);
+      } catch {
+        setError("提交失败：请求未能完成，请确认头像不超过 2 MB 后重试；若仍失败请稍后再试。");
+      }
     });
   }
 

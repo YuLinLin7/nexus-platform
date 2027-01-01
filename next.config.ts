@@ -10,6 +10,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // 注册表单携带 ≤2MB 头像，序列化后超过默认 1MB 上限会直接 413
+      bodySizeLimit: "4mb",
+    },
+  },
   async headers() {
     return [
       {

@@ -192,6 +192,7 @@ SUPABASE_DB_URL=                   # 已填（直连串）
      - 点击新闻立即显示顶部进度条，新增 `src/app/news/[id]/loading.tsx` 骨架屏；`getArticleById()` 改为单次关联查询（原 4 次请求）。
      - 详情页容器从 `max-w-3xl` 放宽到 `max-w-6xl` 铺满宽度，正文完整展示（有正文展示正文，无正文完整展示 RSS 摘要并提示原文链接），图片失败自动回退到分类 SVG（`ArticleImage`）。
      - **图片与正文补全**：`collector.ts` 从 RSS 的 `media:content`/`enclosure`/正文首图提取封面（不增加 Worker 子请求）；`scripts/enrich-articles.mjs` 从原文页提取 `og:image` 与正文段落回填历史文章。当前 145 条中 143 条真实封面图、141 条正文，其余保留分类 SVG 与摘要。顶部过时「阶段 2 UI 开发中」横幅已改为真实上线状态。
+     - **注册 413 修复（2027-01-01 19:40）**：`next.config.ts` 设置 `experimental.serverActions.bodySizeLimit = "4mb"`（默认 1 MB，携带 ≤2 MB 头像的注册表单超限会报 `Body exceeded 1 MB limit` / digest `907927033`）；注册页增加提交异常兜底提示。
    - **端到端验证通过**：`/` `/auth/login` `/auth/register` `/resources` 200，`/admin` 未登录 307 跳登录页，不存在新闻 404，首页显示真实新闻、详情页 200。
    - **生产 Supabase Auth 回调白名单已确认**：Site URL 改为 `https://nexus-platform-2027.netlify.app`，Redirect URLs 追加 `https://nexus-platform-2027.netlify.app/auth/callback` 与 `/auth/reset-password`（保留 localhost 四条）；用户已在 Dashboard 刷新确认留存。生产 Auth 密码登录链路连通（400 invalid_credentials 探测）。真实注册邮件联调当时被 Supabase `429 over_email_send_rate_limit` 挡住，未创建测试账号，可在限流窗口恢复后复验。
    - **可选（非上线阻塞）**：阶段 5 R2 文件直传（需激活 R2 并绑支付方式）、阶段 6 聊天 Realtime、阶段 8 安全审计与备份。
