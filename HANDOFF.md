@@ -1,10 +1,10 @@
 # NEXUS 项目交接说明书（HANDOFF）
 
 > **交接时间**：2026-12-31 22:57（GMT+8）；**复核更新**：2027-01-01 00:03（GMT+8）
-> **当前状态**：**暂停状态，不开始部署。阶段 3（真实 Auth）、阶段 7（后台 13 模块真实 CRUD）、阶段 4（RSS 自动采集）均已完成并验收；8 个公开 RSS 源已真实入库 104 条新闻，去重验证通过，`ingestion_control.globalPaused=false`。网页已具备上线条件，但定时采集 cron 与线上发布尚未执行。**
+> **当前状态**：**已上线（2027-01-01 18:40 GMT+8）。** 生产站点 `https://nexus-platform-2027.netlify.app`（Netlify + Next.js Runtime v5）；GitHub 公开仓库 `https://github.com/YuLinLin7/nexus-platform`；Cloudflare Worker `nexus-news-collector` 每 15 分钟定时采集 8 个公开 RSS 源。阶段 3/7/4 均已完成并验收。**唯一待用户确认项：Supabase 生产 Auth 回调白名单（见第五节第 7 条）。**
 > **项目根目录**：`D:\DATA\Demo\workspace\NEXUS`（后续编辑均在此目录；注意 WorkBuddy 会话默认 cwd 可能是空目录，操作前先切到该路径）
-> **本地预览**：`http://localhost:3000` / `http://127.0.0.1:3000`（阶段 4 新构建服务运行中，HTTP 200；`/account` `/messages` `/admin` 未登录 307 跳转 `/auth/login`）
-> **Git 状态**：`master` 分支；上一提交 `394a9db Complete Phase 3 Supabase Auth and add HANDOFF.md`；本轮阶段 7 + 阶段 4 全部改动已按要求提交（提交信息见 `git log -1`），`.env.local` 已被 `.gitignore` 忽略。
+> **本地预览**：`http://localhost:3000` / `http://127.0.0.1:3000`（本地服务当前未启动，启动命令见第六节；未登录访问 `/account` `/messages` `/admin` 307 跳转 `/auth/login`）
+> **Git 状态**：`master` 分支，已推送至 `https://github.com/YuLinLin7/nexus-platform`；最新提交见 `git log -1`，`.env.local` 已被 `.gitignore` 忽略。
 > **`.env.local` Supabase 键状态（00:02 复核，仅查空值）**：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、`SUPABASE_DB_URL` **4 个全部已填且非空**；文件受 `.gitignore` 保护，未提交 Git、未外显密钥值。
 
 ---
@@ -170,8 +170,8 @@ SUPABASE_DB_URL=                   # 已填（直连串）
 - 架构决定：Worker 直接通过 Supabase REST（Service Role Key 仅存 Worker Secrets）读写，不经 Next.js 内部接口；`COLLECTOR_INTERNAL_SECRET` 仅用于手动触发入口。
 
 ### 其他未完成项
-- 聊天真实 Supabase Realtime（阶段 6）、R2 文件传输（阶段 5）、安全审计与生产部署（阶段 8）未开始。
-- **定时采集**：Cloudflare Workers Cron 尚未部署；目前本地 `npm run collect` 可手动抓取，不会自动定时执行。
+- 聊天真实 Supabase Realtime（阶段 6）、R2 文件传输（阶段 5）、安全审计与备份（阶段 8 剩余项）未开始。
+- **定时采集已部署**：`nexus-news-collector` 已部署到 Cloudflare Workers，Cron `*/15 * * * *`，3 个 Secrets（`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`COLLECTOR_INTERNAL_SECRET`）已设置；批量 upsert 修复后手动触发 8 源全部成功。
 - 阶段 5 接入 R2 前，后台「文件管理」仅能管理元数据/审核/删除记录，不能实际上传或下载文件内容。
 
 ---
@@ -184,14 +184,16 @@ SUPABASE_DB_URL=                   # 已填（直连串）
 4. ✅ 浏览器真实联调已通过（注册 → 邮箱验证 → 登录 → 资料编辑），服务端核对见第四节。
 5. ✅ 站长提权与 `/admin` 访问已由用户完成并验证（见第四节）。
 6. ✅ 阶段 7 已完成并验收（见第四节）。
-7. **【部署还差什么 —— 当前明确暂停，不执行任何部署操作】**
-   - **网页本身已就绪**：代码已提交，只需推到 GitHub 私有仓库 → Vercel 导入 → 配置 3 个环境变量（`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`；**不要**带 `SUPABASE_DB_URL` 或本地其他密钥）→ 部署获得 `https://<项目>.vercel.app`。
-   - **还差 1：生产 Supabase Auth 回调白名单**：Site URL 改为生产域名，Redirect URLs 加入 `https://<项目>.vercel.app/auth/callback` 与 `/auth/reset-password`；否则生产注册/登录/重置密码邮件链接会被拒。
-   - **还差 2：Cloudflare 账号与 3 个 Worker Secrets**：`npx wrangler login` 后设置 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`COLLECTOR_INTERNAL_SECRET`，再 `npm run collector:deploy`（Cron `*/15 * * * *`）；`globalPaused` 已为 `false`，部署后即自动定时抓新闻。未部署前只可本机 `npm run collect` 手动抓。
+7. **【上线已完成 —— 2027-01-01】**
+   - **改用 Netlify（Vercel 注册不接受 +86 手机号）**：生产站点 `https://nexus-platform-2027.netlify.app`，Netlify 站点 ID `8f6c83b5-643c-45ce-8782-8f60368de34e`；仓库 `https://github.com/YuLinLin7/nexus-platform`（为解除 Netlify 免费版私有仓库贡献者验证，已按用户确认改为公开，跟踪文件无真实密钥）。Next.js Runtime v5.16.13 由根目录 `netlify.toml` 启用；仅配置 3 个环境变量（`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`），**未带 `SUPABASE_DB_URL`**；站点 SSO 访问保护已关闭。
+   - **Cloudflare Workers 定时采集已部署**：`nexus-news-collector`（`https://nexus-news-collector.bilibiliblade.workers.dev`），Cron `*/15 * * * *`，3 个 Secrets 已设置。`collector.ts` 已改为每源批量 upsert，规避 Workers Free 50 次子请求/调用上限；实测 8 源全部成功。
+   - **新闻页布局改动**：侧边栏收起时并排网格每行 4 张，展开时缩回 3 张（`SidebarStateContext` + `HomeView.tsx`）。
+   - **端到端验证通过**：`/` `/auth/login` `/auth/register` `/resources` 200，`/admin` 未登录 307 跳登录页，不存在新闻 404，首页显示真实新闻、详情页 200。
+   - **唯一待用户确认：生产 Supabase Auth 回调白名单**——Site URL 改为 `https://nexus-platform-2027.netlify.app`，Redirect URLs 追加 `https://nexus-platform-2027.netlify.app/auth/callback` 与 `/auth/reset-password`（保留 localhost 四条）。公开接口不返回这两项，需用户在 Dashboard 确认；未加则生产注册/找回密码邮件链接会被拒。
    - **可选（非上线阻塞）**：阶段 5 R2 文件直传（需激活 R2 并绑支付方式）、阶段 6 聊天 Realtime、阶段 8 安全审计与备份。
-8. **【下一步具体做什么 —— 等用户明确指令后再开始】**
-   - 若用户要上线：按第 7 条顺序执行，先 GitHub + Vercel + 生产 Auth 回调，再 Cloudflare Workers Cron；不改动现有 Supabase 数据库结构。
-   - 若用户要继续功能：在阶段 6（聊天真实 Realtime）、阶段 5（R2 文件直传）、阶段 8（安全审计/备份）中选择一项。
+8. **【下一步具体做什么】**
+   - 确认 Supabase 生产 Auth 回调白名单已在 Dashboard 保存，然后做一次生产注册/登录联调。
+   - 若继续功能：在阶段 6（聊天真实 Realtime）、阶段 5（R2 文件直传）、阶段 8（安全审计/备份）中选择一项。
    - 在本机继续抓新新闻：`cd D:\DATA\Demo\workspace\NEXUS && npm run collect`（依赖 `site_settings.ingestion_control.globalPaused=false` 与 `fetch_interval_minutes`；强制立即抓用 `npm run collect -- --force`）。
 
 ---
