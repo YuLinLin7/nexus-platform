@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Bookmark, Clock, ExternalLink, ShieldCheck } from "lucide-react";
 import { NewsShell } from "@/components/layout/NewsShell";
+import { ArticleImage } from "@/components/news/ArticleImage";
 import { getArticleById } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +19,16 @@ export default async function NewsDetailPage({
     notFound();
   }
 
+  const fallbackCover = `/covers/${article.categorySlug}.svg`;
+  const hasBody = article.bodyContent.length > 0;
+  const bodyText = article.bodyContent.join("\n");
+  const summaryPrefix = article.summary.trim().slice(0, 60);
+  const summaryIsDuplicate =
+    hasBody && summaryPrefix.length > 0 && bodyText.includes(summaryPrefix);
+
   return (
     <NewsShell>
-      <article className="mx-auto max-w-3xl">
+      <article className="mx-auto w-full max-w-6xl">
         <div className="mb-5 flex items-center justify-between">
           <Link
             href="/"
@@ -37,16 +45,17 @@ export default async function NewsDetailPage({
         </div>
 
         <div className="nexus-card overflow-hidden">
-          {/* 封面图 */}
-          <div className="aspect-[16/9] w-full bg-navy-900">
-            <img
+          {/* 封面图：铺满整宽，图片失败时回退到分类封面 */}
+          <div className="aspect-[21/9] w-full bg-navy-900 sm:aspect-[16/9]">
+            <ArticleImage
               src={article.coverUrl}
+              fallback={fallbackCover}
               alt={article.title}
-              className="h-full w-full object-cover"
+              loading="eager"
             />
           </div>
 
-          <div className="p-6 sm:p-9">
+          <div className="p-6 sm:p-10">
             {/* 元信息 */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">
@@ -57,7 +66,7 @@ export default async function NewsDetailPage({
                   站长站内发布
                 </span>
               ) : (
-                <span className="rounded bg-slate-100 px-2.5 py-0.5 text-slate-600">
+                <span className="rounded bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">
                   原始 RSS / API 摘要
                 </span>
               )}
@@ -67,7 +76,7 @@ export default async function NewsDetailPage({
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-navy-900 sm:text-3xl">
+            <h1 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-navy-900 sm:text-4xl">
               {article.title}
             </h1>
 
@@ -79,17 +88,31 @@ export default async function NewsDetailPage({
               </span>
             </div>
 
-            {/* 导语 / 原始摘要 */}
-            <div className="mt-6 rounded-xl border-l-4 border-brand-600 bg-surface-page p-4 text-sm leading-relaxed text-slate-700">
-              {article.summary}
-            </div>
+            {hasBody && !summaryIsDuplicate && (
+              <div className="mt-6 rounded-xl border-l-4 border-brand-600 bg-surface-page p-4 text-sm leading-relaxed text-slate-700 sm:text-base">
+                {article.summary}
+              </div>
+            )}
 
-            {/* 站内阅读正文 */}
-            <div className="mt-6 space-y-4 text-[15.5px] leading-8 text-slate-800">
-              {article.bodyContent.map((paragraph, idx) => (
-                <p key={idx}>{paragraph}</p>
-              ))}
-            </div>
+            {/* 正文铺满内容区：有完整正文展示正文，否则完整展示 RSS 原始摘要 */}
+            {hasBody ? (
+              <div className="mt-7 space-y-5 text-base leading-8 text-slate-800 sm:text-[17px] sm:leading-9">
+                {article.bodyContent.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="mt-7 space-y-5 text-base leading-8 text-slate-800 sm:text-[17px] sm:leading-9">
+                  <p>{article.summary || "该来源未提供文字摘要，请点击下方按钮阅读原文。"}</p>
+                </div>
+                {article.originalUrl && (
+                  <div className="mt-6 rounded-xl border border-brand-100 bg-brand-50/60 px-5 py-4 text-sm text-slate-700">
+                    本条为公开 RSS 提供的原始摘要，完整正文请前往来源站点阅读。原文链接见下方。
+                  </div>
+                )}
+              </>
+            )}
 
             {/* 最底部原文链接 */}
             <div className="mt-10 rounded-xl border border-surface-border bg-surface-page p-5">

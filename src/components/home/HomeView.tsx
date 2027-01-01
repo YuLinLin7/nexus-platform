@@ -1,10 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Clock, Flame, LayoutGrid, List, Pin, Search, Sparkles } from "lucide-react";
 import { NEWS_CATEGORIES } from "@/config/site";
-import { NewsShell, SidebarStateContext } from "@/components/layout/NewsShell";
+import { NewsShell } from "@/components/layout/NewsShell";
+import { ArticleImage } from "@/components/news/ArticleImage";
 import type { NewsArticle } from "@/types/nexus";
 
 const PAGE_SIZE = 6;
@@ -21,7 +23,12 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
   const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const { collapsed: sidebarCollapsed } = useContext(SidebarStateContext);
+  const pathname = usePathname();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   // 读取用户上次选择的版面排列方式（并排网格 / 单行列表）
   useEffect(() => {
@@ -91,6 +98,17 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
 
   return (
     <NewsShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
+      {/* 点击新闻后立即出现的顶部进度条，消除等待无反馈感 */}
+      {pendingHref && (
+        <div
+          className="fixed inset-x-0 top-0 z-[60] h-1 overflow-hidden bg-brand-100"
+          role="progressbar"
+          aria-label="正在加载页面"
+        >
+          <div className="nexus-nav-progress h-full w-1/3 bg-brand-600" />
+        </div>
+      )}
+
       {/* 移动端搜索框 */}
       <label className="relative mb-4 block sm:hidden">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -210,11 +228,14 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
       {leadArticle ? (
         <Link
           href={`/news/${leadArticle.id}`}
+          onClick={() => setPendingHref(`/news/${leadArticle.id}`)}
+          aria-busy={pendingHref === `/news/${leadArticle.id}`}
           className="nexus-card-hover group mb-6 grid overflow-hidden md:grid-cols-12"
         >
           <div className="relative aspect-[16/9] overflow-hidden bg-navy-900 md:col-span-6 md:aspect-auto md:min-h-[260px]">
-            <img
+            <ArticleImage
               src={leadArticle.coverUrl}
+              fallback={`/covers/${leadArticle.categorySlug}.svg`}
               alt={leadArticle.title}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
@@ -270,67 +291,76 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
 
       {/* 新闻信息流：支持「并排卡片网格」与「一行一个列表」自由切换 */}
       {layoutMode === "grid" ? (
-        <div
-          className={`grid gap-5 md:grid-cols-2 ${sidebarCollapsed ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
-          data-layout-mode="grid"
-          data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}
-        >
-          {feedArticles.map((article) => (
-            <Link
-              key={article.id}
-              href={`/news/${article.id}`}
-              className="nexus-card-hover group flex flex-col overflow-hidden"
-            >
-              <div className="relative aspect-[16/9] overflow-hidden bg-navy-900">
-                <img
-                  src={article.coverUrl}
-                  alt={article.title}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-2 xl:grid-cols-3" data-layout-mode="grid">
+          {feedArticles.map((article) => {
+            const href = `/news/${article.id}`;
+            return (
+              <Link
+                key={article.id}
+                href={href}
+                onClick={() => setPendingHref(href)}
+                aria-busy={pendingHref === href}
+                className="nexus-card-hover group flex flex-col overflow-hidden"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-navy-900 sm:aspect-[16/9]">
+                  <ArticleImage
+                    src={article.coverUrl}
+                    fallback={`/covers/${article.categorySlug}.svg`}
+                    alt={article.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </div>
 
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded bg-brand-50 px-2 py-0.5 font-medium text-brand-700">
-                    {article.categoryName}
-                  </span>
-                  {article.isPinned && (
-                    <span className="rounded bg-navy-900 px-2 py-0.5 text-white">置顶</span>
-                  )}
-                  {article.originType === "admin_manual" && (
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                      站长发布
+                <div className="flex flex-1 flex-col p-3 sm:p-5">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:gap-2 sm:text-[11px]">
+                    <span className="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700 sm:px-2">
+                      {article.categoryName}
                     </span>
-                  )}
-                  <span className="ml-auto text-slate-400">可信度 {article.credibilityScore}</span>
-                </div>
+                    {article.isPinned && (
+                      <span className="rounded bg-navy-900 px-1.5 py-0.5 text-white sm:px-2">置顶</span>
+                    )}
+                    {article.originType === "admin_manual" && (
+                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700 sm:px-2">
+                        站长发布
+                      </span>
+                    )}
+                    <span className="ml-auto hidden text-slate-400 sm:inline">
+                      可信度 {article.credibilityScore}
+                    </span>
+                  </div>
 
-                <h3 className="mt-2.5 line-clamp-2 text-base font-semibold leading-snug text-navy-900 transition-colors group-hover:text-brand-600">
-                  {article.title}
-                </h3>
-                <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-slate-600">
-                  {article.summary}
-                </p>
+                  <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-navy-900 transition-colors group-hover:text-brand-600 sm:mt-2.5 sm:text-base">
+                    {article.title}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-1 flex-1 text-xs leading-relaxed text-slate-600 sm:mt-2 sm:line-clamp-2 sm:text-sm">
+                    {article.summary}
+                  </p>
 
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                  <span className="truncate">{article.sourceName}</span>
-                  <span className="shrink-0 font-medium text-brand-600">站内阅读 →</span>
+                  <div className="mt-3 flex items-center justify-between gap-1 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 sm:mt-4 sm:pt-3 sm:text-xs">
+                    <span className="truncate">{article.sourceName}</span>
+                    <span className="shrink-0 font-medium text-brand-600">站内阅读 →</span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-4" data-layout-mode="list">
-          {feedArticles.map((article) => (
+          {feedArticles.map((article) => {
+            const href = `/news/${article.id}`;
+            return (
             <Link
               key={article.id}
-              href={`/news/${article.id}`}
+              href={href}
+              onClick={() => setPendingHref(href)}
+              aria-busy={pendingHref === href}
               className="nexus-card-hover group grid overflow-hidden sm:grid-cols-12"
             >
               <div className="relative aspect-[16/9] overflow-hidden bg-navy-900 sm:col-span-4 sm:aspect-[16/10] sm:h-full">
-                <img
+                <ArticleImage
                   src={article.coverUrl}
+                  fallback={`/covers/${article.categorySlug}.svg`}
                   alt={article.title}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
@@ -375,7 +405,8 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
                 </div>
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -387,11 +418,11 @@ export function HomeView({ articles = [] }: { articles?: NewsArticle[] }) {
             onClick={() => setVisibleCount((prev) => Math.min(prev + 4, filteredArticles.length))}
             className="nexus-btn-secondary"
           >
-            向下滚动或点击加载更多新闻（剩余 {filteredArticles.length - visibleCount} 条示例）
+            向下滚动或点击加载更多新闻（剩余 {filteredArticles.length - visibleCount} 条）
           </button>
         ) : (
           <p className="text-xs text-slate-400">
-            已显示全部 {filteredArticles.length} 条当前示例新闻 · 阶段 3/4 接入真实数据库后支持无限滚动游标分页
+            已显示全部 {filteredArticles.length} 条当前新闻
           </p>
         )}
       </div>

@@ -93,17 +93,27 @@ export async function getPublishedArticles(): Promise<NewsArticle[]> {
 }
 
 export async function getArticleById(id: string): Promise<NewsArticle | null> {
-  const ctx = await loadLookups();
-  if (!ctx) return null;
-  const { data } = await ctx.supabase
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  // 单次关联查询替代 4 次串行/并行请求，缩短详情页冷启动等待
+  const { data } = await supabase
     .from("news_articles")
-    .select("*")
+    .select("*, news_categories(*), news_sources(*)")
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const row = data as DbArticle;
+  const row = data as DbArticle & {
+    news_categories?: DbCategory | null;
+    news_sources?: DbSource | null;
+  };
   if (row.status !== "published") return null;
-  return mapArticle(row, ctx.categories, ctx.sources);
+  const categories = new Map<string, DbCategory>(
+    row.news_categories ? [[row.news_categories.id, row.news_categories]] : [],
+  );
+  const sources = new Map<string, DbSource>(
+    row.news_sources ? [[row.news_sources.id, row.news_sources]] : [],
+  );
+  return mapArticle(row, categories, sources);
 }
 
 export async function getApprovedFiles(): Promise<ResourceFile[]> {

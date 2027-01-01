@@ -55,3 +55,33 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* 侧边栏收起后主区更宽，并排新闻网格从 3 列切到 4 列 */
+@media (min-width: 1280px) {
+  [data-sidebar-collapsed="true"] main {
+    max-width: 80rem;
+  }
+
+  [data-sidebar-collapsed="true"] [data-layout-mode="grid"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 点击新闻后立即可见的顶部加载进度条 */
+@keyframes nexus-navigation-progress {
+  0% { transform: translateX(-100%); }
+  60% { transform: translateX(-20%); }
+  100% { transform: translateX(100%); }
+}
+
+.nexus-nav-progress {
+  animation: nexus-navigation-progress 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-nav-progress {
+    animation: none;
+    transform: translateX(0);
+    width: 100%;
+  }
+}

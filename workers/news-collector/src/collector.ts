@@ -48,6 +48,7 @@ export interface ParsedItem {
   summary: string;
   body: string;
   publishedAt: string;
+  coverUrl?: string;
 }
 
 const parser = new XMLParser({
@@ -151,6 +152,24 @@ function pickDate(entry: Record<string, unknown>): string {
   return Number.isFinite(ts) ? new Date(ts).toISOString() : new Date().toISOString();
 }
 
+/** 从 RSS 条目自带字段提取图片，不产生额外子请求 */
+function pickImage(entry: Record<string, unknown>, rawSummary: string, rawBody: string): string {
+  const media = asArray<unknown>(entry["media:content"] ?? entry["media:thumbnail"] ?? entry.enclosure);
+  for (const item of media) {
+    if (item && typeof item === "object") {
+      const attrs = item as Record<string, unknown>;
+      const type = String(attrs["@_type"] ?? "");
+      const url = String(attrs["@_url"] ?? attrs["@_src"] ?? "");
+      if (url && (!type || type.startsWith("image/"))) return url.trim();
+    }
+  }
+  const haystack = `${rawBody} ${rawSummary}`;
+  const img = haystack.match(
+    /<img\b[^>]*?(?:data-original|src)=["'](https?:\/\/[^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i,
+  );
+  return img ? decodeEntities(img[1]) : "";
+}
+
 /** 解析 RSS 2.0 / Atom，返回原始标题、链接、摘要与可选正文 */
 export function parseFeed(xml: string): ParsedItem[] {
   const doc = parser.parse(xml) as Record<string, unknown>;
@@ -182,6 +201,7 @@ export function parseFeed(xml: string): ParsedItem[] {
       summary: stripHtml(rawSummary || rawBody, 600),
       body: stripHtml(rawBody, 6000),
       publishedAt: pickDate(entry),
+      coverUrl: pickImage(entry, rawSummary, rawBody),
     });
   }
   return out;
@@ -398,7 +418,7 @@ export async function runCollection(
           summary_type: "source",
           origin_type: source.source_type === "api" ? "api" : "rss",
           original_url: item.link,
-          cover_url: cat ? `/covers/${cat.slug}.svg` : "/covers/other.svg",
+          cover_url: item.coverUrl || (cat ? `/covers/${cat.slug}.svg` : "/covers/other.svg"),
           published_at: item.publishedAt,
           heat_score: 0,
           composite_score: compositeScore,
