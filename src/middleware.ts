@@ -12,6 +12,13 @@ export async function middleware(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return response;
 
+  const path = request.nextUrl.pathname;
+  const requiresAuth =
+    path.startsWith("/account") || path.startsWith("/messages") || path.startsWith("/admin");
+
+  // 公开页面不向 Supabase Auth 做会话校验，避免每次导航都多一次跨洋往返
+  if (!requiresAuth) return response;
+
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll() {
@@ -31,11 +38,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  const requiresAuth =
-    path.startsWith("/account") || path.startsWith("/messages") || path.startsWith("/admin");
-
-  if (requiresAuth && !user) {
+  if (!user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/auth/login";
     loginUrl.searchParams.set("next", path);

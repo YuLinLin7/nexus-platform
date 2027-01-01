@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getSupabaseAdminClient } from "@/lib/supabase/server";
 import type {
   DbArticle,
   DbCategory,
@@ -10,10 +10,46 @@ import type {
 } from "@/lib/admin/types";
 import type { NewsArticle, ResourceFile, SupportedFileExt } from "@/types/nexus";
 
+type SourceLite = { name: string; credibility_score: number };
+
+interface ArticleRelationsRow {
+  id: string;
+  title: string;
+  summary: string;
+  body_content?: string | null;
+  summary_type: DbArticle["summary_type"];
+  origin_type: DbArticle["origin_type"];
+  category_id: string;
+  source_id: string | null;
+  cover_url: string | null;
+  original_url: string | null;
+  published_at: string;
+  heat_score: number;
+  composite_score: number;
+  is_pinned: boolean;
+  pin_priority: number;
+  status: DbArticle["status"];
+  news_categories?: DbCategory | DbCategory[] | null;
+  news_sources?: SourceLite | SourceLite[] | null;
+}
+
+function firstOf<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+function mapWithRelations(row: ArticleRelationsRow): NewsArticle {
+  const cat = firstOf(row.news_categories);
+  const src = firstOf(row.news_sources);
+  const categories = new Map<string, DbCategory>(cat ? [[cat.id, cat]] : []);
+  const sources = new Map<string, SourceLite>(src && row.source_id ? [[row.source_id, src]] : []);
+  return mapArticle(row as unknown as DbArticle, categories, sources);
+}
+
 function mapArticle(
   row: DbArticle,
   categories: Map<string, DbCategory>,
-  sources: Map<string, DbSource>,
+  sources: Map<string, SourceLite>,
 ): NewsArticle {
   const cat = categories.get(row.category_id);
   const src = row.source_id ? sources.get(row.source_id) : undefined;
@@ -78,42 +114,34 @@ async function loadLookups() {
 }
 
 export async function getPublishedArticles(): Promise<NewsArticle[]> {
-  const ctx = await loadLookups();
-  if (!ctx) return [];
-  const { data } = await ctx.supabase
+  // 服务端受信任读取公开新闻：单次关联查询、不取 body_content，避免首页 HTML 膨胀到近 1MB
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) return [];
+  const { data } = await supabase
     .from("news_articles")
-    .select("*")
+    .select(
+      "id,title,summary,summary_type,origin_type,category_id,source_id,cover_url,original_url,published_at,heat_score,composite_score,is_pinned,pin_priority,status,news_categories(*),news_sources(name,credibility_score)",
+    )
     .eq("status", "published")
     .order("is_pinned", { ascending: false })
     .order("published_at", { ascending: false })
     .limit(200);
-  return ((data ?? []) as DbArticle[]).map((row) =>
-    mapArticle(row, ctx.categories, ctx.sources),
-  );
+  return ((data ?? []) as unknown as ArticleRelationsRow[]).map(mapWithRelations);
 }
 
 export async function getArticleById(id: string): Promise<NewsArticle | null> {
-  const supabase = await createSupabaseServerClient();
+  // 单次关联查询，同时绕过 news_sources 仅管理员可读的 RLS，让访客也能看到来源名
+  const supabase = getSupabaseAdminClient();
   if (!supabase) return null;
-  // 单次关联查询替代 4 次串行/并行请求，缩短详情页冷启动等待
   const { data } = await supabase
     .from("news_articles")
-    .select("*, news_categories(*), news_sources(*)")
+    .select("*, news_categories(*), news_sources(name,credibility_score)")
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const row = data as DbArticle & {
-    news_categories?: DbCategory | null;
-    news_sources?: DbSource | null;
-  };
+  const row = data as unknown as ArticleRelationsRow;
   if (row.status !== "published") return null;
-  const categories = new Map<string, DbCategory>(
-    row.news_categories ? [[row.news_categories.id, row.news_categories]] : [],
-  );
-  const sources = new Map<string, DbSource>(
-    row.news_sources ? [[row.news_sources.id, row.news_sources]] : [],
-  );
-  return mapArticle(row, categories, sources);
+  return mapWithRelations(row);
 }
 
 export async function getApprovedFiles(): Promise<ResourceFile[]> {
