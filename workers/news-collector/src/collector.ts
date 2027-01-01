@@ -365,6 +365,7 @@ export async function runCollection(
       const items = parseFeed(xml).slice(0, maxPerSource);
       let inserted = 0;
       let deduplicated = 0;
+      const rows: Record<string, unknown>[] = [];
 
       for (const item of items) {
         const normalized = normalizeUrl(item.link);
@@ -406,17 +407,20 @@ export async function runCollection(
           status: "published",
         };
 
-        if (options.dryRun) {
-          deduplicated++;
-          continue;
-        }
+        rows.push(row);
+      }
+
+      // 批量 upsert：Workers Free 每次调用仅允许 50 次子请求，逐条写会超限
+      if (options.dryRun) {
+        deduplicated = rows.length;
+      } else if (rows.length > 0) {
         const ins = await supabaseFetch(
           env,
           "/rest/v1/news_articles?on_conflict=url_hash",
           {
             method: "POST",
             headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
-            body: JSON.stringify(row),
+            body: JSON.stringify(rows),
           },
         );
         if (!ins.ok) {
@@ -424,8 +428,8 @@ export async function runCollection(
           throw new Error(`写入新闻失败 HTTP ${ins.status}: ${msg.slice(0, 200)}`);
         }
         const insertedRows = (await ins.json()) as unknown[];
-        if (insertedRows.length > 0) inserted++;
-        else deduplicated++;
+        inserted = insertedRows.length;
+        deduplicated = rows.length - inserted;
       }
 
       result.fetched += items.length;
