@@ -76,14 +76,17 @@ function extractImage(html, baseUrl) {
     /<img\b[^>]*data-original=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i,
     /<img\b[^>]*src=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i,
   ];
+  const candidates = [];
   for (const re of patterns) {
-    const m = html.match(re);
-    if (m) {
+    for (const m of html.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`))) {
       const abs = absoluteUrl(decodeEntities(m[1]), baseUrl);
-      if (abs) return abs;
+      if (abs && !/\/t\.png/i.test(abs)) candidates.push(abs);
     }
   }
-  return "";
+  // 优先 jpg/webp，避免 IT之家等站点动辄数 MB 的 PNG 拖慢首屏
+  const rank = (u) => (/\.(jpe?g|webp)(\?|$)/i.test(u) ? 0 : 1);
+  candidates.sort((a, b) => rank(a) - rank(b));
+  return candidates[0] || "";
 }
 
 function extractBody(html) {

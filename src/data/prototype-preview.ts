@@ -6,7 +6,7 @@ import type { NewsArticle, NewsSource, ResourceFile, ServiceStatusItem } from "@
  * 阶段 4 采集模式：仅使用原始 RSS 摘要（零 AI 额外成本）。
  */
 export const PREVIEW_BANNER_TEXT =
-  "阶段 2 UI 开发中 · 当前尚未接入 Supabase / R2 / RSS 采集服务，页面内容仅用于交互与排版评审";
+  "NEXUS 已上线 · Supabase Auth 与真实新闻库已接入 · 8 个公开 RSS 源每 15 分钟自动采集 · 站内阅读附原文出处";
 
 export const PREVIEW_SERVICES: ServiceStatusItem[] = [
   { key: "supabase", label: "Supabase DB / Auth / Realtime", provider: "PostgreSQL + RLS", configured: false, note: "待阶段 3 接入 .env.local" },

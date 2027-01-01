@@ -187,7 +187,11 @@ SUPABASE_DB_URL=                   # 已填（直连串）
 7. **【上线已完成 —— 2027-01-01】**
    - **改用 Netlify（Vercel 注册不接受 +86 手机号）**：生产站点 `https://nexus-platform-2027.netlify.app`，Netlify 站点 ID `8f6c83b5-643c-45ce-8782-8f60368de34e`；仓库 `https://github.com/YuLinLin7/nexus-platform`（为解除 Netlify 免费版私有仓库贡献者验证，已按用户确认改为公开，跟踪文件无真实密钥）。Next.js Runtime v5.16.13 由根目录 `netlify.toml` 启用；仅配置 3 个环境变量（`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`），**未带 `SUPABASE_DB_URL`**；站点 SSO 访问保护已关闭。
    - **Cloudflare Workers 定时采集已部署**：`nexus-news-collector`（`https://nexus-news-collector.bilibiliblade.workers.dev`），Cron `*/15 * * * *`，3 个 Secrets 已设置。`collector.ts` 已改为每源批量 upsert，规避 Workers Free 50 次子请求/调用上限；实测 8 源全部成功。
-   - **新闻页布局改动**：侧边栏收起时并排网格每行 4 张，展开时缩回 3 张（`SidebarStateContext` + `HomeView.tsx`）。
+   - **前端体验优化（2027-01-01 19:30）**：
+     - 侧边栏收起时并排网格每行 4 张（主区放宽至 `max-w-7xl`），展开时缩回 3 张；由 `NewsShell` 的 `data-sidebar-collapsed` + `globals.css` 媒体查询驱动（原先 `useContext` 在 Provider 外层读取导致四列不生效）。手机端并排视图改为 2 列，列表模式保持单列。
+     - 点击新闻立即显示顶部进度条，新增 `src/app/news/[id]/loading.tsx` 骨架屏；`getArticleById()` 改为单次关联查询（原 4 次请求）。
+     - 详情页容器从 `max-w-3xl` 放宽到 `max-w-6xl` 铺满宽度，正文完整展示（有正文展示正文，无正文完整展示 RSS 摘要并提示原文链接），图片失败自动回退到分类 SVG（`ArticleImage`）。
+     - **图片与正文补全**：`collector.ts` 从 RSS 的 `media:content`/`enclosure`/正文首图提取封面（不增加 Worker 子请求）；`scripts/enrich-articles.mjs` 从原文页提取 `og:image` 与正文段落回填历史文章。当前 145 条中 143 条真实封面图、141 条正文，其余保留分类 SVG 与摘要。顶部过时「阶段 2 UI 开发中」横幅已改为真实上线状态。
    - **端到端验证通过**：`/` `/auth/login` `/auth/register` `/resources` 200，`/admin` 未登录 307 跳登录页，不存在新闻 404，首页显示真实新闻、详情页 200。
    - **生产 Supabase Auth 回调白名单已确认**：Site URL 改为 `https://nexus-platform-2027.netlify.app`，Redirect URLs 追加 `https://nexus-platform-2027.netlify.app/auth/callback` 与 `/auth/reset-password`（保留 localhost 四条）；用户已在 Dashboard 刷新确认留存。生产 Auth 密码登录链路连通（400 invalid_credentials 探测）。真实注册邮件联调当时被 Supabase `429 over_email_send_rate_limit` 挡住，未创建测试账号，可在限流窗口恢复后复验。
    - **可选（非上线阻塞）**：阶段 5 R2 文件直传（需激活 R2 并绑支付方式）、阶段 6 聊天 Realtime、阶段 8 安全审计与备份。
